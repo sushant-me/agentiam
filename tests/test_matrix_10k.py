@@ -1,7 +1,7 @@
 """10,000-case deterministic verification matrix.
 
 Three thousand strict-JSON cases, four thousand identity/grammar cases, and
-three thousand token verifier cases.  The matrix complements the 312
+three thousand token verifier cases.  The matrix complements the 315
 integration/property tests and the 100,000-check stress campaign; every case
 has a distinct deterministic input derived from its index.
 """

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.1.0 (2026-12-25)
+
+- Added `agentiam doctor`, a read-only preflight that validates configuration, key custody, audit integrity, SQLite state, bind policy, and vault admin resolution without opening a listener. Output never contains the admin secret.
+- Added a pinned, multi-stage container image with non-root UID 10001, a read-only-rootfs default, a healthcheck, and a Compose profile with dropped capabilities and `no-new-privileges`.
+- Added a pinned GitHub Actions release gate, Dependabot coverage for Actions, Python dependencies and Docker, CODEOWNERS, and `.editorconfig`.
+- Added a tag-driven release workflow and a CI container job that builds and smoke-tests the hardened image.
+- Added `py.typed`, CONTRIBUTING, and a roadmap with explicit token/config compatibility promises and non-goals.
+- Added `.env.example` and Docker Compose environment guidance; `.env` files and PEM keys are ignored by default.
+- Fixed `x-gzip` upstream responses to fail closed rather than passing compressed bodies through without scrubbing.
+- Expanded the test suite with token, audit and proxy regression cases.
+
 ## 2.0.0 (2026-12-25)
 
 - Initial public reference implementation of the agentiam v2.0 engineering blueprint.

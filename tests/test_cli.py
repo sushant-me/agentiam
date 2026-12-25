@@ -9,6 +9,7 @@ import pytest
 from agentiam.cli import main
 from agentiam.runtime import build_control_runtime
 from tests.conftest import (
+    ADMIN_TOKEN,
     CHILD_SUB,
     LOCK_HASH,
     MODEL_ID,
@@ -87,6 +88,53 @@ def test_cli_mint_and_verify(env, capsys) -> None:
         assert verified.jti == payload["jti"]
     finally:
         fresh.close()
+
+
+def test_doctor_reports_healthy_startup(env, capsys) -> None:
+    env.runtime.close()
+    assert main(["doctor", "--config", str(env.config_path)]) == 0
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+    assert payload["status"] == "ok"
+    assert payload["trust_domain"] == "corp.local"
+    assert payload["scopes"] == len(env.runtime.scopes.scopes)
+    assert payload["active_kid"].startswith("k_")
+    assert payload["audit_kid"].startswith("k_")
+    assert payload["admin_secret_resolved"] is True
+    assert ADMIN_TOKEN not in captured.out
+    assert ADMIN_TOKEN not in captured.err
+
+
+def test_doctor_rejects_non_loopback_bind_without_flag(env, capsys) -> None:
+    env.runtime.close()
+    assert main(["doctor", "--config", str(env.config_path), "--host", "0.0.0.0"]) == 1
+    captured = capsys.readouterr()
+    assert "DENY: config_error" in captured.err and "allow-public-bind" in captured.err
+    assert (
+        main(
+            [
+                "doctor",
+                "--config",
+                str(env.config_path),
+                "--host",
+                "0.0.0.0",
+                "--allow-public-bind",
+            ]
+        )
+        == 0
+    )
+    payload = _json_stdout(capsys)
+    assert payload["bind"] == "0.0.0.0:18443"
+
+
+def test_doctor_detects_tampered_audit(env, capsys) -> None:
+    assert env.mint()
+    env.runtime.close()
+    raw = env.audit.events_path.read_text().replace('"owner"', '"other"', 1)
+    env.audit.events_path.write_text(raw)
+    assert main(["doctor", "--config", str(env.config_path)]) == 1
+    captured = capsys.readouterr()
+    assert "DENY:" in captured.err
 
 
 def test_cli_mint_with_mcp_lock_file(tmp_path: Path, env, capsys) -> None:

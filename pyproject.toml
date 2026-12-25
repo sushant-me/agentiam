@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agentiam"
-version = "2.0.0"
+version = "2.1.0"
 description = "Deterministic, fail-closed cryptographic workload identity, attenuated delegation, and zero-standing-privilege credential broker for autonomous agents"
 readme = "README.md"
 requires-python = ">=3.11"

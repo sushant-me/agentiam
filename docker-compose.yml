@@ -1,0 +1,28 @@
+services:
+  agentiam:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: agentiam:2.1.0
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    ports:
+      - "127.0.0.1:8443:8443"
+    volumes:
+      - agentiam-data:/var/lib/agentiam
+      - ./docker/broker.yaml:/etc/agentiam/broker.yaml:ro
+      - ./docker/scopes.yaml:/etc/agentiam/scopes.yaml:ro
+    environment:
+      AGENTIAM_ADMIN_TOKEN: ${AGENTIAM_ADMIN_TOKEN:?set AGENTIAM_ADMIN_TOKEN in your shell or .env}
+      GITHUB_READ_TOKEN: ${GITHUB_READ_TOKEN:-}
+      GITHUB_COMMENT_TOKEN: ${GITHUB_COMMENT_TOKEN:-}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+
+volumes:
+  agentiam-data:

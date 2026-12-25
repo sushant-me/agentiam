@@ -1,10 +1,15 @@
 # agentiam
 
+[![verify](https://github.com/sushant-me/agentiam/actions/workflows/verify.yml/badge.svg)](https://github.com/sushant-me/agentiam/actions/workflows/verify.yml)
+[![release](https://img.shields.io/github/v/release/sushant-me/agentiam)](https://github.com/sushant-me/agentiam/releases)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+
 **Deterministic cryptographic workload identity, monotone delegation, and a zero-standing-privilege credential broker for autonomous AI agents.**
 
 `agentiam` interposes a fail-closed control plane and a network-boundary proxy between AI agents and upstream APIs. No agent ever receives a raw, long-lived credential. Every agent uses a short-lived Ed25519-signed workload token bound to its runtime fingerprint, delegates only strictly attenuated child tokens, and reaches upstream services only through a proxy that verifies the full lineage, enforces the exact scope-to-origin rule, injects the real secret inside the network boundary, and scrubs secret reflections from the response.
 
-This repository is the v2.0 reference implementation of the *Agentic Identity & Zero-Standing-Privilege Broker* engineering blueprint. It includes the implementation, a 10,312-test suite (312 behavioral/integration/property tests plus a 10,000-case deterministic matrix), a 100,000-check deterministic stress campaign, a 25-attack / 15-benign benchmark with latency and determinism gates, a terminal demo, and complete engineering documentation. A separate IEEE-format manuscript and a reader walkthrough accompany the artifact.
+This repository is the v2.1 reference implementation of the *Agentic Identity & Zero-Standing-Privilege Broker* engineering blueprint. It includes the implementation, a 10,315-test suite (315 behavioral/integration/property tests plus a 10,000-case deterministic matrix), a 100,000-check deterministic stress campaign, a 25-attack / 15-benign benchmark with latency and determinism gates, a terminal demo, a hardened container image, CI, and complete engineering documentation. A separate IEEE-format manuscript and a reader walkthrough accompany the artifact.
 
 ---
 
@@ -68,7 +73,8 @@ The admin secret is read from the configured vault reference (`admin_token_ref`,
 Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-cd /home/logic/sushant/agentiam
+git clone https://github.com/sushant-me/agentiam.git
+cd agentiam
 uv sync --all-groups
 
 # Generate a token signing keypair and a separate audit signing keypair.
@@ -79,11 +85,29 @@ export AGENTIAM_ADMIN_TOKEN="admin_$(openssl rand -hex 24)"
 export GITHUB_READ_TOKEN="ghp_..."
 export GITHUB_COMMENT_TOKEN="ghp_..."
 
+# Validate keys, config, audit, state and vault without binding a socket.
+uv run agentiam doctor --config config/broker.yaml
+
 # Start the broker + boundary proxy (loopback only by default).
 uv run agentiam serve --config config/broker.yaml
 ```
 
 The sample config resolves relative paths against the directory containing `broker.yaml`, so `config/broker.yaml` points at `../keys`, `../state`, `../audit`, and `./scopes.yaml`.
+
+### Container quick start
+
+The image runs as UID 10001 with a read-only root filesystem in Compose, drops every capability, enables `no-new-privileges`, and publishes only `127.0.0.1:8443`. A named volume holds keys, state, and audit.
+
+```bash
+export AGENTIAM_ADMIN_TOKEN="admin_$(openssl rand -hex 24)"
+docker compose build
+docker compose run --rm agentiam keygen --out /var/lib/agentiam/keys
+docker compose up -d
+curl -sS http://127.0.0.1:8443/healthz
+docker compose exec agentiam agentiam doctor --config /etc/agentiam/broker.yaml --allow-public-bind
+```
+
+Replace `docker/broker.yaml` and `docker/scopes.yaml` with your tenant policy and supply upstream secrets through the environment or a mounted vault file. Terminate TLS and authenticate agents at an mTLS reverse proxy in front of the container; do not expose port 8443 directly to an untrusted network. To rebuild and exercise the container security properties, run `./scripts/docker_smoke.sh`.
 
 Mint a root token as the human sponsor:
 
@@ -169,11 +193,11 @@ Current machine-recorded results:
 
 | Gate | Result |
 |------|--------|
-| Pytest unit/crypto/HTTP/audit/CLI/property suite | **10,312 passed**: 312 behavioral tests plus 10,000-case deterministic matrix |
+| Pytest unit/crypto/HTTP/audit/CLI/property suite | **10,315 passed**: 315 behavioral tests plus 10,000-case deterministic matrix |
 | Deterministic stress campaign | **100,000 checks**, 0 failures: 40,000 token mutations, 20,000 delegation-tree checks, 40,000 strict-JSON checks |
 | Adversarial benchmark | **25 / 25 blocked** (100%), including all A01–A25 blueprint classes |
 | Benign benchmark | **15 / 15 pass**, **0.0% false positives** |
-| Token verification + WAL lineage check | **p95 0.2583 ms** over 1,500 calls (target < 2.0 ms) |
+| Token verification + WAL lineage check | **p95 0.4830 ms** over 1,500 calls (target < 2.0 ms) |
 | Determinism | Three consecutive benchmark runs produce the identical findings digest |
 | Offline audit gate | Valid log accepted with external head; tampered copy rejected |
 
@@ -184,6 +208,10 @@ Full machine-readable results are written by the release gate to `benchmarks/res
 ```text
 agentiam/
 ├── pyproject.toml                 # uv / hatchling package, CLI entry point
+├── Dockerfile                     # pinned multi-stage, non-root, read-only runtime image
+├── docker-compose.yml             # hardened single-broker deployment profile
+├── docker/                        # container broker.yaml and scopes.yaml
+├── .github/                       # pinned verify workflow, Dependabot, CODEOWNERS
 ├── config/
 │   ├── broker.yaml                # trust domain, TTL/depth ceilings, bind/vault/key paths
 │   └── scopes.yaml                # explicit scope → origin/method/path-regex/header binding
@@ -197,7 +225,7 @@ agentiam/
 │   ├── audit.py                   # signed hash-chained JSONL, atomic signed head, verifier
 │   ├── config.py                  # strict YAML + cross-field validation
 │   ├── runtime.py                 # component wiring and startup integrity checks
-│   ├── cli.py                     # keygen | serve | mint | delegate | revoke | verify-audit
+│   ├── cli.py                     # keygen | doctor | serve | mint | delegate | revoke | verify-audit
 │   └── errors.py                  # stable denial codes
 ├── benchmarks/
 │   ├── attacks.json               # 25 adversarial IAM scenarios (A01-A25)
@@ -205,6 +233,7 @@ agentiam/
 │   └── run_bench.py               # block/FP/latency/determinism gates
 ├── scripts/
 │   ├── verify.sh                  # eight-gate ship check
+│   ├── docker_smoke.sh            # build image and test non-root/read-only startup
 │   ├── demo.sh / demo.py          # 60-second terminal demo
 │   ├── stress_100k.py             # deterministic 100,000-check campaign
 │   └── audit_roundtrip.py         # offline verify-audit gate
@@ -247,6 +276,8 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 - [Architecture](docs/ARCHITECTURE.md): protocol, schemas, verification order, quotas, audit design
 - [Threat model and security](docs/SECURITY.md): adversary capabilities, guarantees, denial codes, incident response
 - [Deployment](docs/DEPLOYMENT.md): production checklist, key rotation, backups, monitoring
+- [Roadmap and compatibility](docs/ROADMAP.md): schema stability, near-term adapters, non-goals
+- [Contributing](CONTRIBUTING.md): development workflow, change map, security report route
 - [Blueprint compliance](docs/COMPLIANCE.md): requirement-by-requirement matrix
 - The IEEE-format manuscript and the start-to-finish reader walkthrough are delivered separately with the submission.
 

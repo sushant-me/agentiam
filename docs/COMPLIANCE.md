@@ -111,7 +111,7 @@ Source of truth: [blueprint-v2.txt](../blueprint-v2.txt) / [blueprint-v2.pdf](..
 | CLI `serve | keygen | mint | delegate | revoke | verify-audit` | implemented | `src/agentiam/cli.py`; tests cover each command and exit behavior. |
 | `benchmarks/attacks.json` (25), `benign.json` (15), `run_bench.py` | implemented | IDs A01–A25, B01–B15 exactly; gates output `benchmarks/results.json`. |
 | `scripts/verify.sh`, `scripts/demo.sh` | implemented | `verify.sh` runs 8 gates incl. stress, benchmark, audit roundtrip, and build; `demo.sh` runs real broker + mock upstream. |
-| `tests/` unit, crypto, HTTP, revocation, property | implemented | 10,312 tests: 312 behavioral/integration/property tests plus a 10,000-case deterministic verification matrix; pytest + Hypothesis. |
+| `tests/` unit, crypto, HTTP, revocation, property | implemented | 10,315 tests: 315 behavioral/integration/property tests plus a 10,000-case deterministic verification matrix; pytest + Hypothesis. |
 | `pydantic` in module matrix | deviated: manual strict validators | Manual dataclasses/validators give exact control over duplicate-key, type, union, and canonicalization behavior; no pydantic dependency is used. |
 | 0600 keys, 0640 audit JSONL, 0644 public keys | implemented | Tests assert file modes; `keygen` enforces 0600/0644. |
 
@@ -121,9 +121,9 @@ Source of truth: [blueprint-v2.txt](../blueprint-v2.txt) / [blueprint-v2.pdf](..
 |------|---------|------------------|
 | 1. ruff format --check / ruff check | implemented | `scripts/verify.sh`; run locally on `src tests benchmarks scripts`. |
 | 2. strict mypy `src/agentiam` | implemented | `pyproject.toml` strict config; mypy clean on 12 modules. |
-| 3. full pytest incl. randomized property tests | implemented | 10,312 pytest tests: 312 behavioral/integration/property tests plus a 10,000-case deterministic matrix; Hypothesis property tests included. |
+| 3. full pytest incl. randomized property tests | implemented | 10,315 pytest tests: 315 behavioral/integration/property tests plus a 10,000-case deterministic matrix; Hypothesis property tests included. |
 | 4. 100,000-check deterministic stress campaign | implemented | `scripts/stress_100k.py`: 40k token mutations + 20k delegation trees + 40k strict JSON checks; digest written to `benchmarks/results_stress.json`. Uses an in-memory audit sink to isolate core checks; audit durability covered separately. |
-| 5. two-suite benchmark, 100% block, 0% FP, <2ms p95, deterministic digest | implemented | 25/25 attacks blocked, 15/15 benign pass; p95 ≈0.26 ms (machine-dependent); three-run SHA-256 findings digest identical. |
+| 5. two-suite benchmark, 100% block, 0% FP, <2ms p95, deterministic digest | implemented | 25/25 attacks blocked, 15/15 benign pass; p95 ≈0.48 ms (machine-dependent); three-run SHA-256 findings digest identical. |
 | 6. offline verify-audit validation | implemented | `scripts/audit_roundtrip.py` invokes the CLI on a valid log and on a tampered copy; optional `--expected-head`. |
 
 ## 12. Deployment checklist and limitations

@@ -2,7 +2,7 @@
 
 ## Scope and support
 
-This document covers `agentiam` v2.0.0. Security reports for this reference implementation can be sent to the author listed in `CITATION.cff`; there is no bug-bounty program attached to this repository. Do not include live credentials, signing keys, or production tokens in a report.
+This document covers `agentiam` v2.1.0. Security reports for this reference implementation can be sent to the author listed in `CITATION.cff`; there is no bug-bounty program attached to this repository. Do not include live credentials, signing keys, or production tokens in a report.
 
 ## Adversary model
 

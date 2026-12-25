@@ -1,4 +1,4 @@
-"""Operator CLI: keygen, serve, mint, delegate, revoke, and verify-audit."""
+"""Operator CLI: keygen, doctor, serve, mint, delegate, revoke, and verify-audit."""
 
 from __future__ import annotations
 
@@ -196,6 +196,38 @@ def _cmd_serve(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_doctor(args: argparse.Namespace) -> int:
+    """Validate every startup prerequisite without binding a network socket."""
+    runtime = build_broker_runtime(
+        args.config,
+        allow_public_bind=args.allow_public_bind,
+        host_override=args.host,
+        port_override=args.port,
+    )
+    try:
+        head = runtime.audit.snapshot_head()
+        _emit(
+            {
+                "status": "ok",
+                "version": __version__,
+                "trust_domain": runtime.config.trust_domain,
+                "bind": f"{runtime.bind_host}:{runtime.bind_port}",
+                "scopes": len(runtime.scopes.scopes),
+                "active_kid": runtime.keyring.active_kid,
+                "audit_kid": runtime.audit_key.kid,
+                "audit_events": head["count"],
+                "audit_head": head["head_hash"],
+                "revocation_db": str(runtime.config.revocation_db),
+                "audit_dir": str(runtime.config.audit_dir),
+                "vault_adapter": runtime.config.vault_adapter,
+                "admin_secret_resolved": True,
+            }
+        )
+        return 0
+    finally:
+        runtime.close()
+
+
 def _cmd_mint(args: argparse.Namespace) -> int:
     runtime = build_control_runtime(args.config)
     try:
@@ -283,6 +315,20 @@ def build_parser() -> argparse.ArgumentParser:
         help="explicit permission for a non-loopback bind (use behind mTLS proxy)",
     )
     serve.set_defaults(func=_cmd_serve)
+
+    doctor = sub.add_parser(
+        "doctor",
+        help="validate config, keys, audit, state and vault without binding a socket",
+    )
+    _add_config(doctor)
+    doctor.add_argument("--host", help="override bind_host from config")
+    doctor.add_argument("--port", type=int, help="override bind_port from config")
+    doctor.add_argument(
+        "--allow-public-bind",
+        action="store_true",
+        help="accept a non-loopback bind during the preflight (does not bind)",
+    )
+    doctor.set_defaults(func=_cmd_doctor)
 
     for name, func in (("mint", _cmd_mint), ("delegate", _cmd_delegate)):
         cmd = sub.add_parser(name, help=f"{name} a workload token")

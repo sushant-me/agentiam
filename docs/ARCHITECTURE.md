@@ -25,7 +25,7 @@ The broker can run as a dedicated unprivileged OS user; agents need only the loo
 | `audit.py` | Signed canonical JSONL events, hash chain, signed `head.json`, rollback on head failure, failed-writer state, startup verification, offline verifier. |
 | `config.py` | Strict YAML loader, schema and cross-field validation, origin/path regex/method/template safety checks, path resolution relative to the config file. |
 | `runtime.py` | Wires config → scopes → keyring → audit key → audit writer → revocation store → vault → admin secret → ASGI app; enforces loopback bind unless explicitly overridden. |
-| `cli.py` | `keygen`, `serve`, `mint`, `delegate`, `revoke`, `verify-audit`. |
+| `cli.py` | `keygen`, `doctor`, `serve`, `mint`, `delegate`, `revoke`, `verify-audit`. |
 
 ## 3. Startup integrity
 

@@ -7,8 +7,11 @@
    ```bash
    agentiam keygen --out /protected/keys
    chmod 700 /protected/keys
+   agentiam doctor --config /etc/agentiam/broker.yaml
    ```
-   Verify `signing_key.pem`, `audit_signing_key.pem` are 0600; public keys are 0644.
+   Verify `signing_key.pem`, `audit_signing_key.pem` are 0600; public keys are 0644. `doctor`
+   validates the same startup checks as `serve` without binding a socket; run it after the config
+   and vault are in place and before every service restart.
 3. **Use a vault that is not the agent environment.** `env` is convenient for development; in production prefer `file` with a 0600 secret file owned by the broker user, or embed a custom `VaultAdapter` for cloud KMS/HSM/HashiCorp Vault. Never pass upstream keys to agent processes.
 4. **Set a strong random admin secret** in the vault reference named by `admin_token_ref` (default `AGENTIAM_ADMIN_TOKEN`). The broker refuses to start if it cannot resolve it. Use a value unique to this broker, not an upstream API key.
 5. **Keep `bind_host: 127.0.0.1`** for local agents. If agents run on other hosts, put the broker behind an mTLS reverse proxy and bind only to the private interface with `--allow-public-bind`. The broker speaks HTTP; do not expose it directly on untrusted networks.
@@ -137,3 +140,23 @@ The broker's access log is disabled by the CLI to avoid query-string leakage. Sh
 5. Check `verify-audit` with the pinned head before removing the old deployment.
 
 Schema changes to `revocations.sqlite3` are additive in v2.0 (`quotas` table); take a consistent backup before upgrading. Audit event field changes are not backward compatible: keep the existing verifier version for old logs if you change the schema.
+
+## 9. Container deployment
+
+The repository ships a multi-stage `Dockerfile` and a hardened Compose profile:
+
+- runtime image runs as UID/GID `10001:10001`, with no build toolchain or package manager in the final stage;
+- base image and uv builder image are pinned by multi-arch digest; Dependabot updates them weekly;
+- Compose uses `read_only: true`, a small `noexec` `/tmp`, `cap_drop: ALL`, `no-new-privileges`, and publishes only `127.0.0.1:8443:8443`;
+- keys, SQLite state, and audit live in the `agentiam-data` named volume;
+- the image healthcheck calls `/healthz`, and `agentiam doctor` is available inside the running container.
+
+```bash
+export AGENTIAM_ADMIN_TOKEN="$(openssl rand -hex 24)"
+docker compose build
+docker compose run --rm agentiam keygen --out /var/lib/agentiam/keys
+docker compose up -d
+docker compose exec agentiam agentiam doctor --config /etc/agentiam/broker.yaml --allow-public-bind
+```
+
+Run `./scripts/docker_smoke.sh` after changing the image or startup policy. It builds the image, starts it with a read-only root filesystem and dropped capabilities, validates `/healthz`, runs `doctor`, checks the UID, and confirms the admin secret is absent from the doctor output. The broker still speaks HTTP inside the container: terminate TLS and authenticate agents at an mTLS reverse proxy before exposing it beyond the host.

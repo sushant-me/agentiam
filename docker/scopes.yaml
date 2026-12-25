@@ -1,0 +1,23 @@
+version: 1
+scopes:
+  github:pr:read:
+    upstream_origin: "https://api.github.com"
+    allowed_methods: ["GET"]
+    allowed_path_regex: "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pulls(/[0-9]+)?$"
+    vault_secret_ref: "GITHUB_READ_TOKEN"
+    inject_header: "Authorization"
+    inject_template: "Bearer {secret}"
+  github:comment:write:
+    upstream_origin: "https://api.github.com"
+    allowed_methods: ["POST"]
+    allowed_path_regex: "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/[0-9]+/comments$"
+    vault_secret_ref: "GITHUB_COMMENT_TOKEN"
+    inject_header: "Authorization"
+    inject_template: "Bearer {secret}"
+  stripe:invoice:list:
+    upstream_origin: "https://api.stripe.com"
+    allowed_methods: ["GET"]
+    allowed_path_regex: "^/v1/invoices$"
+    vault_secret_ref: "STRIPE_SECRET_KEY"
+    inject_header: "Authorization"
+    inject_template: "Bearer {secret}"
