@@ -94,6 +94,8 @@ uv run agentiam serve --config config/broker.yaml
 
 The sample config resolves relative paths against the directory containing `broker.yaml`, so `config/broker.yaml` points at `../keys`, `../state`, `../audit`, and `./scopes.yaml`.
 
+`doctor` performs the same integrity checks as `serve` without opening a listener. Like `serve`, it may initialize empty audit/state files on a first run; it never prints the admin secret.
+
 ### Container quick start
 
 The image runs as UID 10001 with a read-only root filesystem in Compose, drops every capability, enables `no-new-privileges`, and publishes only `127.0.0.1:8443`. A named volume holds keys, state, and audit.
