@@ -1,0 +1,36 @@
+cff-version: 1.2.0
+message: "If you use agentiam in research or software, please cite it as below."
+type: software
+title: "agentiam: Deterministic Cryptographic Workload Identity, Monotone Delegation, and Zero-Standing-Privilege Credential Brokering for Autonomous AI Agents"
+abstract: >-
+  Reference implementation of a deterministic, fail-closed cryptographic identity,
+  attenuated delegation, and just-in-time credential broker for autonomous AI agents.
+version: 2.0.0
+date-released: "2026-12-25"
+license: MIT
+repository-code: "https://github.com/sushant-me/agentiam"
+keywords:
+  - AI-agent security
+  - zero standing privilege
+  - workload identity
+  - SPIFFE
+  - Ed25519
+  - delegation
+  - tamper-evident audit
+authors:
+  - family-names: Poudel
+    given-names: Sushant
+    email: sushant.poudel2028@gmail.com
+    affiliation: "Department of Computer Science and Engineering, Nepal Engineering College, Bhaktapur, Nepal"
+preferred-citation:
+  type: article
+  title: "agentiam: Deterministic Cryptographic Workload Identity, Monotone Delegation, and Zero-Standing-Privilege Credential Brokering for Autonomous AI Agents"
+  authors:
+    - family-names: Poudel
+      given-names: Sushant
+      email: sushant.poudel2028@gmail.com
+      affiliation: "Department of Computer Science and Engineering, Nepal Engineering College, Bhaktapur, Nepal"
+  status: submitted
+  year: 2026
+  journal: "IEEE Transactions on Information Forensics and Security (submission)"
+

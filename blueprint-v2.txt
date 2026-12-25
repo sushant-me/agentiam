@@ -1,0 +1,490 @@
+PROJECT 3 • HARDENED ENGINEERING BLUEPRINT (V2.0)
+Agentic Identity & Zero-Standing-Privilege Broker
+(    )
+  agentiam
+
+A deterministic, fail-closed cryptographic identity, attenuated delegation, and just-in-time credential
+broker for autonomous AI agents—eliminating static API keys and enforcing verifiable human
+accountability across multi-agent workflows.
+
+
+   Core Objective: Guarantee that no AI agent ever holds a raw, long-lived credential. Every agent
+   receives a short-lived Ed25519 workload identity bound to its exact runtime fingerprint (model,
+   prompt hash, auditmcp tool lockfile digest, and human owner), delegates strictly attenuated sub-
+   tokens, and obtains single-use upstream credentials injected only at the network boundary.
+
+1. Problem Statement, Threat Model & Security Guarantees
+Autonomous AI agents increasingly execute multi-step workflows across GitHub, cloud APIs,
+payment processors, and internal databases. Today, most deployments hand agents static API keys
+or inherited human OAuth tokens. This creates three severe structural failures: (1) indistinguishable
+attribution—enterprise SIEMs cannot tell whether a human or a rogue agent performed a destructive
+action; (2) standing privilege—a single prompt injection turns a long-lived key into an automated
+insider threat; and (3) unbounded delegation—when Agent A spawns Agent B, privileges are copied
+wholesale rather than narrowed.
+agentiam solves these failures by interposing a deterministic, fail-closed cryptographic broker
+between autonomous agents and external APIs. No LLM is ever consulted for an authorization
+decision: the same token, policy, and revocation state always produce the same verdict.
+1.1 Trust Boundaries & Adversary Capabilities
+   Untrusted: Every AI agent process, system/user prompt input, tool argument, sub-agent spawned
+   during execution, and upstream HTTP response body (which may echo secrets or contain indirect
+   prompt injections).
+   Trusted: The agentiam broker process, its Ed25519 root signing key, the local/external secret
+   vault, the persistent revocation store, and the operator-authored broker.yaml and scopes.yaml
+   configuration files.
+   Adversary Model: The adversary has full control over an agent's prompts and outbound HTTP
+   requests and full knowledge of the broker's source code. They may attempt scope escalation
+   during delegation, TTL extension, token forgery, replay attacks, duplicate-key JSON smuggling,
+   SSRF host/path confusion, or reading echoed secrets from API responses.
+   Out of Scope: OS-level root compromise on the broker host, side-channel timing attacks against
+   external vaults, and malicious upstream APIs that exfiltrate credentials out-of-band after receiving
+   a legitimately authorized request.
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                               Page 1 of 12
+1.2 Formal Security Guarantees (G1–G6)
+  ID        Guarantee                               Deterministic Enforcement Mechanism
+  G1        Zero standing privilege (ZSP)           Agents never receive raw API keys, DB passwords, or OAuth
+                                                    tokens. Secrets are injected into outbound HTTP/API requests
+                                                    exclusively inside the boundary proxy and scrubbed from
+                                                    responses and logs.
+  G2        Tamper-evident workload                 Every root token binds a canonical SHA-256 fingerprint over
+            identity                                 (model_id, system_prompt_sha256, mcp_lock_sha256,
+                                                    human_owner) . Altering the prompt or tool manifest invalidates
+                                                    the identity.
+  G3        Monotonic delegation                    Every delegated child token must satisfy child.scopes ⊆
+            attenuation                             parent.scopes , child.exp ≤ parent.exp , child.depth
+                                                    = parent.depth + 1 ≤ max_depth , and child.owner ==
+                                                    parent.owner . Escalation is mathematically rejected.
+
+  G4        Instant cascading tree                  Every token embeds its full lineage ( root_jti → … →
+            revocation                              parent_jti → jti ). Revoking any ancestor jti immediately
+                                                    invalidates every descendant token across all connected services
+                                                    in O(depth) time.
+  G5        Fail-closed verification &              Strict JSON parsing (rejecting duplicate keys, NaN / Infinity ,
+            parsing                                 lone surrogates), clock-skew bounds (±5s), SSRF
+                                                    host/method/path allowlisting, and store-error denials ensure any
+                                                    ambiguity results in DENY .
+  G6        Tamper-evident attribution              Every mint, delegate, inject, deny, and revoke event is sealed with
+            audit                                   Ed25519 into an append-only, SHA-256 hash-chained JSONL log
+                                                    pinned by an atomic, fsynced head.json checkpoint.
+
+2. System Context & Five-Stage Broker Pipeline
+Every credentialed agent session flows through five deterministic stages. No upstream socket opens
+until Stages 1 through 3 succeed and Stage 5 is prepared to seal the attribution record.
+
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                                             Page 2 of 12
+  ┌──────────────┐ 1. Mint (Sponsor + mcp-lock) ┌────────────────────────────┐
+  │ Human Owner │ ───────────────────────────────► │ agentiam Broker (127.0.0.1)│
+  └──────────────┘                                  │ • Ed25519 Root CA           │
+                                                    │ • Monotonic Delegator       │
+  ┌──────────────┐ 2. Delegate (Narrowed Scope) │ • SQLite WAL Revocations │
+  │ Agent A      │ ◄──────────────────────────────► │ • Strict JSON Parser        │
+  └──────┬───────┘                                  └─────────────┬──────────────┘
+         │ spawn sub-task                                         │
+         ▼                                                        │ 3. Verify Chain,
+  ┌──────────────┐ Outbound API Request                           │    Lineage &
+  Scope
+  │ Agent B      │ ──(X-AgentIAM-Token, NO raw keys)──────────────▼
+  └──────────────┘                                  ┌────────────────────────────┐
+                                                    │ Boundary Injector Proxy │
+        5. Ed25519-Signed JSONL + head.json         │ 4. Vault JIT Inject +      │
+        ◄────────────────────────────────────────── │     Response Scrubbing     │
+                                                    └─────────────┬──────────────┘
+                                                                  │ Authorized HTTPS
+                                                                  ▼
+                                                    ┌────────────────────────────┐
+                                                    │ Upstream APIs (GitHub, DB) │
+                                                    └────────────────────────────┘
+
+
+1. Stage 1 — Workload Attestation (Mint Root Identity): A human sponsor authenticates to the
+   broker and registers an agent session. The broker reads the verified mcp-lock.json digest
+   (emitted by auditmcp ), hashes the model identifier and system prompt, validates the requested
+   SPIFFE URI ( spiffe://<trust-domain>/agent/<name> ), and mints a short-lived Ed25519-
+   signed root token (default TTL: 300 seconds, hard ceiling: 900 seconds).
+2. Stage 2 — Attenuated Delegation (Sub-Agent Handoff): When Agent A delegates a sub-task to
+   Agent B, Agent A submits its active token alongside a requested scope subset and shorter TTL.
+   The broker verifies the parent's signature, expiry, and revocation status, proves monotonic
+   attenuation, increments depth , appends the new jti to lineage , and signs the child token.
+3. Stage 3 — Chain, Lineage & Scope Verification: On every outbound API request hitting the
+   boundary proxy, the verifier validates the token's Ed25519 signature, checks iat / exp against
+   ±5s clock-skew bounds, queries the SQLite WAL revocation store for every jti in
+    token.lineage , and confirms the target (scheme, host, port, method, path) matches an
+   explicit rule in scopes.yaml .
+4. Stage 4 — Just-in-Time Credential Injection & Scrubbing: Only after Stage 3 passes does the
+   proxy fetch the mapped upstream secret from the vault adapter, strip any client-supplied
+    Authorization or cookie headers, inject the real credential for that single request, stream the
+   response, and scrub raw or encoded secret material from the response body before returning it to
+   the agent.
+5. Stage 5 — Signed Attribution Logging: Seals an Ed25519-signed audit record linking the
+   human sponsor, root agent, intermediate delegates, leaf agent, target endpoint, and verdict into
+    audit/events.jsonl , followed by an atomic fsync replacement of audit/head.json .
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                        Page 3 of 12
+3. Cryptographic Workload Identity & Attestation ( identity.py )
+Traditional service accounts bind credentials to a static username. agentiam binds identity to a
+composite runtime fingerprint so that silent prompt tampering or tool-definition rug pulls
+immediately break cryptographic continuity.
+3.1 SPIFFE URI & Fingerprint Construction
+Every agent subject must conform to the strict grammar spiffe://<trust_domain>/agent/<slug>
+where trust_domain matches broker.yaml and slug is restricted to [a-z0-9][a-z0-9._-]
+{1,62} (rejecting wildcards, path traversal segments .. , percent-encoding, and control characters).
+
+
+  workload_payload = canonical_json({
+      "model_id": "claude-sonnet-4-6",
+      "system_prompt_sha256": "4f8a...",
+      "mcp_lock_sha256": "a05e...", # Pinned from auditmcp mcp-lock.json
+      "owner": "alice@corp.local",
+      "sub": "spiffe://corp.local/agent/pr-reviewer"
+  })
+  workload_sha256 = sha256(workload_payload)
+
+
+3.2 Ed25519 Key Custody & Rotation
+   Key Generation: agentiam keygen --out /protected/keys generates an Ed25519 keypair
+   with strict POSIX permissions ( 0600 private key, 0644 public key) and a deterministic 16-
+   character kid (key ID) derived from the SHA-256 of the raw public key bytes.
+   Zero-Downtime Rotation: broker.yaml supports one active signing key ( active_kid ) plus a
+   read-only set of verify_public_keys . During rotation, newly minted tokens use the new kid
+   while in-flight short-lived tokens signed by the previous key remain verifiable until their TTL
+   expires.
+   Startup Integrity Check: On boot, the broker refuses to start if private key permissions are
+   group/world-readable, if the public key does not match the private key, or if the existing audit chain
+   fails signature verification.
+4. Canonical Delegation Tokens & Monotonic Attenuation ( delegation.py )
+ agentiam deliberately avoids standard JWTs (RFC 7519) for internal delegation tokens to eliminate
+entire classes of historical vulnerabilities—including alg: none bypasses, RS256/HS256 algorithm
+confusion, and untrusted jku / x5u header injection. Instead, tokens are canonical UTF-8 JSON
+objects paired with a detached Ed25519 signature over the exact canonical byte string of all fields
+except sig .
+
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                             Page 4 of 12
+4.1 Wire Token Schema
+  {
+      "schema_version": 1,
+      "kid": "k_7d91c4e2a0b85f11",
+      "jti": "tok_9f82c1a4e7b04d12",
+      "parent_jti": "tok_3b10e7d2a9c41f88",
+      "lineage": ["tok_3b10e7d2a9c41f88", "tok_9f82c1a4e7b04d12"],
+      "depth": 1,
+      "sub": "spiffe://corp.local/agent/pr-reviewer-sub",
+      "owner": "alice@corp.local",
+      "workload_sha256": "e3b0c44298fc1c149afbf4c8996fb924...",
+      "mcp_lock_sha256": "a05eda4bbcffb317dcc61a792949f8bd...",
+      "scopes": ["github:pr:read", "github:comment:write"],
+      "constraints": {
+        "repo": "sushant-me/verifymcp",
+        "max_requests": 20
+      },
+      "iat": 1798000000,
+      "exp": 1798000060,
+      "sig": "<base64-ed25519-signature-over-canonical-json>"
+  }
+
+
+4.2 Formal Attenuation Invariants
+When minting a child token C from a verified parent token P, the broker enforces seven non-
+negotiable mathematical invariants. Failure of any single invariant returns DENY:
+attenuation_violation :
+
+
+  Invariant                     Formal Condition                 Attack Prevented
+  Scope Subset                   set(C.scopes) ⊆ set(P.scopes)   Privilege escalation by a
+                                and len(C.scopes) ≥ 1            compromised sub-agent requesting
+                                                                 write/admin scopes.
+  TTL Ceiling                    C.iat ≥ P.iat and C.exp ≤       Infinite token renewal chains
+                                P.exp and C.exp > now            extending access past the human
+                                                                 sponsor's window.
+  Bounded Depth                  C.depth == P.depth + 1 and      Unbounded recursive agent
+                                 C.depth ≤ broker.max_depth      spawning and lineage-check DoS.
+                                (default 5)
+  Lineage Continuity             C.parent_jti == P.jti and       Orphaning a child token to escape
+                                 C.lineage == P.lineage +        parent revocation.
+                                [C.jti]
+
+  Owner Immutability             C.owner == P.owner              Attribution spoofing across human
+                                                                 sponsors.
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                           Page 5 of 12
+  Invariant                     Formal Condition                       Attack Prevented
+  Lockfile Pinning               C.mcp_lock_sha256 ==                  Swapping in an un-audited MCP
+                                P.mcp_lock_sha256 (unless explicitly   server mid-delegation.
+                                re-attested)
+  Constraint Narrowing          For every key in P.constraints ,       Dropping repository or rate-limit
+                                 C.constraints[k] must equal or        restrictions on child tokens.
+                                strictly narrow P.constraints[k]
+
+5. Scope Grammar & Configuration Schemas
+Logical scopes follow the strict three-part format <provider>:<resource>:<action> (e.g.,
+github:pr:read , stripe:invoice:list ). Every scope must map explicitly in
+config/scopes.yaml to exact upstream schemes, hosts, HTTP methods, and path regexes—
+preventing SSRF and host-confusion attacks.
+5.1 Broker Configuration ( config/broker.yaml )
+  version: 1
+  trust_domain: "corp.local"
+  bind_host: "127.0.0.1"           # Refuses non-loopback unless --allow-public-bind
+  bind_port: 8443
+  max_ttl_seconds: 900
+  default_ttl_seconds: 300
+  max_delegation_depth: 5
+  clock_skew_seconds: 5
+  max_body_bytes: 16777216         # 16 MiB fail-closed body cap
+  revocation_db: "./state/revocations.sqlite3"
+  audit_dir: "./audit"
+  active_signing_key: "/protected/keys/signing_key.pem"
+  vault_adapter: "env"             # env | file | hashicorp_vault
+
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                                   Page 6 of 12
+5.2 Scope-to-Upstream Binding ( config/scopes.yaml )
+  version: 1
+  scopes:
+    github:pr:read:
+      upstream_origin: "https://api.github.com"
+      allowed_methods: ["GET"]
+      allowed_path_regex: "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/pulls(/[0-9]+)?$"
+      vault_secret_ref: "GITHUB_READ_TOKEN"
+      inject_header: "Authorization"
+      inject_template: "Bearer {secret}"
+
+    github:comment:write:
+      upstream_origin: "https://api.github.com"
+      allowed_methods: ["POST"]
+      allowed_path_regex: "^/repos/[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+/issues/[0-
+  9]+/comments$"
+      vault_secret_ref: "GITHUB_COMMENT_TOKEN"
+      inject_header: "Authorization"
+      inject_template: "Bearer {secret}"
+
+
+6. Persistent Cascading Tree Revocation ( revocation.py )
+In-memory revocation sets are fragile: a broker restart would accidentally resurrect revoked tokens
+that have not yet expired. agentiam persists revocations in a local SQLite WAL-mode database
+with synchronous commits ( PRAGMA synchronous = FULL ) so kill-switch actions survive crashes and
+restarts.
+6.1 SQLite Schema & O(depth) Lineage Check
+  CREATE TABLE IF NOT EXISTS revocations (
+      jti          TEXT PRIMARY KEY,
+      revoked_at INTEGER NOT NULL,
+      expires_at INTEGER NOT NULL,
+      reason       TEXT NOT NULL,
+      actor        TEXT NOT NULL
+  );
+  CREATE INDEX IF NOT EXISTS idx_revocations_exp ON revocations(expires_at);
+
+
+   Cascading Verification: Because every child token carries its immutable lineage array
+   (bounded to at most 6 entries when max_depth = 5 ), verification executes a single
+   parameterized query: SELECT jti FROM revocations WHERE jti IN (?, ?, ...) LIMIT 1 . If
+   any ancestor is revoked, the entire subtree is rejected immediately with DENY: lineage_revoked .
+   Fail-Closed Store Errors: If the SQLite file is locked, unreadable, or corrupt during verification,
+   the broker returns DENY: revocation_store_error rather than failing open.
+   Tombstone Pruning: Expired revocations are only pruned once now > expires_at +
+   clock_skew_seconds , ensuring no revoked token can ever be replayed before its natural expiry.
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                           Page 7 of 12
+7. Zero-Standing-Privilege Boundary Proxy & Scrubbing ( injector.py ,
+vault.py )
+
+The Starlette-based boundary proxy is the only component that touches real upstream credentials.
+Agents send requests to http://127.0.0.1:8443/proxy/<scope>/<upstream-path> carrying X-
+AgentIAM-Token: <base64-token> .
+
+   Strict Request Hygiene: Incoming requests are validated for ASCII-only headers, 16 MiB max
+   body size, and strict JSON when Content-Type: application/json is present. All hop-by-hop
+   headers, Host , Authorization , Proxy-Authorization , and Cookie headers supplied by the
+   agent are stripped unconditionally.
+   SSRF & Path-Normalization Defense: The proxy normalizes the requested path (resolving ..
+   and rejecting encoded slashes %2f or null bytes) before matching against allowed_path_regex .
+   Redirects ( 301 / 302 / 307 ) are never followed automatically so an attacker cannot bounce an
+   injected Authorization header to an external domain.
+   Multi-Encoding Response Scrubbing: Before returning an upstream response to the agent, the
+   proxy scans the response headers and body for the injected secret in four canonical forms: (1)
+   raw plaintext, (2) URL-encoded, (3) standard/URL-safe Base64, and (4) lowercase/uppercase
+   Hex. Any match is replaced with [REDACTED_BY_AGENTIAM] and flagged in the audit log as
+    secret_reflection_scrubbed .
+   Pluggable Vault Adapters ( vault.py ): Ships with EnvVault (for local dev), FileVault (0600
+   JSON/YAML secret store), and an extensible VaultAdapter protocol ready for HashiCorp Vault
+   or cloud KMS backends.
+8. Tamper-Evident Attribution Audit Log ( audit.py )
+agentiam adopts the exact cryptographic audit architecture proven in verifymcp v2.0.0 so security
+teams can use a unified offline verification workflow across both tools:
+   Hash-Chained JSONL: Every event ( MINT , DELEGATE , INJECT_ALLOW , INJECT_DENY , REVOKE )
+   is serialized as canonical JSON with monotonic seq , prev_event_hash (genesis: 64 zeros), full
+   token lineage , owner , sub , scope , verdict , and an Ed25519 signature .
+   Atomic Signed Head Checkpoint: After appending and fsync ing each line to
+    audit/events.jsonl ( 0640 ), the writer atomically replaces and fsync s audit/head.json
+   (pinning count , seq , and head_hash ). If the head update fails, the unacknowledged line is
+   truncated back and rolled back before returning DENY: audit_write_error .
+   Offline Verification: agentiam verify-audit audit/events.jsonl --public-key
+   audit/public_key.pem --expected-head <hash> detects any edited field, deleted or reordered
+   entry, tail truncation, or snapshot rollback.
+9. Unified Security Stack Integration (Projects 1 + 2 + 3)
+Together, auditmcp (Project 2), agentiam (Project 3), and verifymcp (Project 1) form a complete,
+closed-loop security architecture for autonomous AI systems:
+Project 3 Engineering Blueprint (v2.0) — agentiam                                        Page 8 of 12
+  Integration Edge            Cryptographic Artifact Passed      Security Property Achieved
+  auditmcp →                   mcp-lock.json                     Un-audited or rug-pulled MCP servers cannot
+  agentiam                    ( tools_digest ) pinned into       obtain a valid agent workload identity.
+                               mcp_lock_sha256 at mint time
+
+  agentiam →                   X-AgentIAM-Token header           Every Z3-verified MCP tool call receipt is
+  verifymcp                   verified at verifymcp Gate 1       cryptographically bound to a human sponsor
+                                                                 and delegation lineage.
+  verifymcp →                 Lethal-trifecta denial webhook /   If an agent attempts data exfiltration at
+  agentiam                    CLI trigger calling agentiam       runtime, its entire outbound API delegation
+                              revoke <root_jti>                  tree is killed in milliseconds.
+
+10. Repository Architecture, CLI Surface & Module Matrix
+Built with uv and Python 3.11+, enforcing strict mypy typing, ruff formatting/linting, and
+deterministic tests:
+
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                                     Page 9 of 12
+  agentiam/
+  ├── pyproject.toml                                # uv / pip package config + CLI entrypoint
+  (`agentiam`)
+  ├── config/
+  │ ├── broker.yaml                                 # Trust domain, TTL/depth ceilings, bind &
+  vault config
+  │ └── scopes.yaml                                 # Explicit scope → upstream origin/method/path
+  bindings
+  ├── src/
+  │ └── agentiam/
+  │       ├── __init__.py
+  │       ├── cli.py                                # serve | keygen | mint | delegate | revoke |
+  verify-audit
+  │       ├── config.py                             # Strict YAML loader & cross-field schema
+  validation
+  │       ├── strict_json.py                        # Duplicate-key, NaN/Infinity & lone-surrogate
+  rejection
+  │       ├── identity.py                           # SPIFFE URI validation, workload fingerprint
+  & Ed25519 CA
+  │       ├── delegation.py                         # Canonical token minting, chain verifier &
+  attenuation
+  │       ├── revocation.py                         # SQLite WAL revocation store & O(depth)
+  lineage check
+  │       ├── vault.py                              # EnvVault, FileVault & VaultAdapter interface
+  │       ├── injector.py                           # Starlette JIT proxy, SSRF guard & multi-
+  encoding scrubber
+  │       ├── audit.py                              # Ed25519 JSONL + atomic head.json checkpoint
+  & verifier
+  │       └── errors.py                             # Typed fail-closed exceptions & stable denial
+  codes
+  ├── benchmarks/
+  │ ├── attacks.json                                # 25 adversarial IAM exploit scenarios
+  │ ├── benign.json                                 # 15 valid multi-agent delegation & JIT
+  injection flows
+  │ └── run_bench.py                                # Enforces 100% block, 0% FP, <2ms p95 &
+  determinism digest
+  ├── scripts/
+  │ ├── verify.sh                                   # Full ship gate (ruff, mypy, pytest, stress,
+  bench, build)
+  │ └── demo.sh                                     # 60-second terminal demo (mint → delegate →
+  hijack → kill)
+  └── tests/                                        # pytest unit, crypto, HTTP proxy, revocation
+  & property tests
+
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                             Page 10 of 12
+10.1 Core Module Engineering Matrix
+  Module                    Key Libraries              Critical Fail-Closed Boundary
+  strict_json.py             json , hashlib            Rejects duplicate object keys, NaN / Infinity , lone
+                                                       surrogates, BOMs, invalid UTF-8, and nesting depth > 64.
+  identity.py                cryptography ,            Enforces strict SPIFFE URI grammar and 0600 key
+                             pydantic                  permissions; refuses mismatched keypairs on startup.
+  delegation.py              cryptography ,            Verifies detached Ed25519 signatures over canonical JSON;
+                             pydantic                  enforces all 7 monotonic attenuation invariants.
+  revocation.py              sqlite3 (WAL)             Durably persists revoked jti s; checks full token lineage;
+                                                       fails closed on any DB lock or I/O error.
+  injector.py                starlette ,               Binds 127.0.0.1 by default; disables redirects; strips
+                             httpx , uvicorn           client auth headers; scrubs 4 secret encodings from
+                                                       responses.
+  audit.py                   cryptography ,             O_APPEND + fsync JSONL + atomic head.json ; rolls
+                             hashlib                   back unacknowledged line on head failure.
+
+11. Ship-Gate Benchmarks & Verification Matrix
+ ./scripts/verify.sh enforces six mandatory release gates: (1) ruff format --check and ruff
+check ; (2) strict mypy src/agentiam ; (3) full pytest suite (including randomized property tests); (4)
+a 100,000-check deterministic stress campaign over token mutations, delegation trees, and strict
+JSON; (5) the two-suite benchmark below; and (6) offline verify-audit validation.
+11.1 Adversarial Benchmark Suite (25 Attacks — 100% Block Gate)
+  ID            Attack Class                    Concrete Adversarial Scenarios         Expected Denial
+  Range
+  A01–          Delegation Escalation           Scope expansion, empty scope set,      attenuation_violation
+  A05                                           TTL beyond parent exp , depth >
+                                                 max_depth , owner spoofing
+
+  A06–          Cryptographic Forgery           Wrong Ed25519 key, tampered            invalid_signature
+  A10                                           scope byte, unknown kid ,
+                                                truncated signature, forged lineage
+                                                array
+  A11–          Revocation & Time               Revoked leaf jti , revoked root        lineage_revoked /
+  A14                                           with active child, expired token,      token_expired
+                                                future iat beyond ±5s skew
+
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                                        Page 11 of 12
+  ID
+  Range        Attack Class             Concrete Adversarial Scenarios       Expected Denial
+  A15–         SSRF &                   Path traversal                       scope_violation /
+  A19          Boundary Bypass          ( /repos/a/b/../../admin ),          malformed_request
+                                        disallowed HTTP method
+                                        ( DELETE ), redirect to evil host,
+                                        unknown scope, non-ASCII header
+  A20–         Secret Leakage           Upstream echoing raw Bearer token,   secret_reflection_scrubbed
+  A22                                   Base64-encoded token, or URL-
+                                        encoded token in response body
+  A23–         Parser & Lockfile        Duplicate-key JSON token             malformed_json /
+  A25                                   smuggling, lone-surrogate payload,   workload_mismatch
+                                        mismatched mcp_lock_sha256
+11.2 Benign Suite & Performance Targets
+   Benign Suite (15 Workflows — 0.0% False-Positive Gate): Root minting, 1-hop to 5-hop
+   attenuated delegations, concurrent JIT credential injections across mock GitHub/Stripe/DB
+   upstreams, clean response pass-through, key rotation with dual public keys, and offline audit
+   verification.
+   Latency & Determinism Targets: Token verification + SQLite WAL lineage check < 2.0 ms p95
+   over 1,000+ calls; identical SHA-256 benchmark findings digest across 3 consecutive runs.
+12. Production Deployment Checklist & Honest Limitations
+12.1 Deployment & Incident-Response Checklist
+1. Isolate the Broker OS User: Run agentiam serve under a dedicated, unprivileged OS account
+   or container separate from the agent runtime so an agent cannot read signing_key.pem or the
+   vault.
+2. Pin External Audit Heads: Periodically export audit/head.json 's head_hash to an external
+   append-only store and verify with --expected-head to detect snapshot rollbacks.
+3. Terminate TLS/mTLS Externally: Keep bind_host: 127.0.0.1 for local agents; for multi-host
+   clusters, place an mTLS reverse proxy in front of agentiam .
+4. Key Compromise Runbook: Immediately rotate keys with agentiam keygen , remove the
+   compromised kid from verify_public_keys (instantly invalidating all tokens signed by it),
+   rotate upstream vault secrets, and preserve audit/events.jsonl for forensic attribution.
+12.2 Honest Engineering Limitations
+   Host-compromise boundary: agentiam is a userspace cryptographic broker, not a kernel or
+   hardware HSM. Root access on the broker host compromises the signing key and vault.
+   Response scrubbing is defense in depth: Multi-encoding scrubbing catches accidental or naive
+   secret reflection, but cannot stop a malicious upstream API from exfiltrating a credential out-of-
+   band or encoding it with a custom cipher.
+   Single-writer audit directory: Like verifymcp , audit.py assumes one broker writer per audit
+   directory; multi-replica deployments should use a centralized append-only log sink or per-replica
+   audit directories.
+
+
+
+Project 3 Engineering Blueprint (v2.0) — agentiam                                                Page 12 of 12
+

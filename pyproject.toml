@@ -1,0 +1,93 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "agentiam"
+version = "2.0.0"
+description = "Deterministic, fail-closed cryptographic workload identity, attenuated delegation, and zero-standing-privilege credential broker for autonomous agents"
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Sushant Poudel" }]
+keywords = ["ai-agents", "zero-trust", "zero-standing-privilege", "ed25519", "spiffe", "delegation", "security"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Environment :: Console",
+  "Intended Audience :: Developers",
+  "Intended Audience :: Information Technology",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Security",
+]
+dependencies = [
+  "cryptography>=43.0.0",
+  "httpx>=0.27.0",
+  "pyyaml>=6.0.0",
+  "starlette>=0.37.0",
+  "uvicorn>=0.30.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/sushant-me/agentiam"
+Repository = "https://github.com/sushant-me/agentiam"
+Issues = "https://github.com/sushant-me/agentiam/issues"
+
+[dependency-groups]
+dev = [
+  "hypothesis>=6.100.0",
+  "mypy>=1.11.0",
+  "pytest>=8.0.0",
+  "pytest-asyncio>=0.24.0",
+  "ruff>=0.6.0",
+  "types-PyYAML>=6.0.0",
+]
+
+[project.scripts]
+agentiam = "agentiam.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agentiam"]
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "src", "config", "benchmarks", "scripts", "tests", "docs",
+  "README.md", "SECURITY.md", "CHANGELOG.md", "LICENSE", "CITATION.cff",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF012"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["B017"]
+"scripts/*" = ["T201"]
+"benchmarks/*" = ["T201"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+explicit_package_bases = true
+warn_unreachable = true
+warn_unused_ignores = true
+disallow_any_generics = true
+no_implicit_reexport = true
+show_error_codes = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*", "benchmarks.*", "scripts.*"]
+ignore_errors = true

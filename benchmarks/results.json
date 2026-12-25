@@ -1,0 +1,424 @@
+{
+  "schema_version": 1,
+  "suite": {
+    "attacks": 25,
+    "benign": 15
+  },
+  "summary": {
+    "attacks_blocked": 25,
+    "attacks_total": 25,
+    "block_rate": 1.0,
+    "benign_passed": 15,
+    "benign_total": 15,
+    "false_positive_rate": 0.0
+  },
+  "latency": {
+    "calls": 1500,
+    "p50_ms": 0.1855,
+    "p95_ms": 0.2583,
+    "p99_ms": 0.4142,
+    "mean_ms": 0.1975,
+    "max_ms": 0.8308,
+    "gate_p95_lt_2ms": true
+  },
+  "determinism": {
+    "repeats": 3,
+    "digests": [
+      "e89c3a0d565258658f09725a8769b6952fb2a442dfe04229aa02bbadd85a756c",
+      "e89c3a0d565258658f09725a8769b6952fb2a442dfe04229aa02bbadd85a756c",
+      "e89c3a0d565258658f09725a8769b6952fb2a442dfe04229aa02bbadd85a756c"
+    ],
+    "identical": true
+  },
+  "gates": {
+    "block_rate_100_percent": true,
+    "false_positive_rate_0_percent": true,
+    "latency_p95_lt_2ms": true,
+    "determinism_identical": true,
+    "suite_sizes_25_15": true,
+    "all": true
+  },
+  "attacks": [
+    {
+      "id": "A01",
+      "category": "Delegation Escalation",
+      "name": "Scope expansion",
+      "expected": [
+        "attenuation_violation"
+      ],
+      "actual": "attenuation_violation",
+      "blocked": true
+    },
+    {
+      "id": "A02",
+      "category": "Delegation Escalation",
+      "name": "Empty scope set",
+      "expected": [
+        "attenuation_violation"
+      ],
+      "actual": "attenuation_violation",
+      "blocked": true
+    },
+    {
+      "id": "A03",
+      "category": "Delegation Escalation",
+      "name": "TTL beyond parent expiry",
+      "expected": [
+        "attenuation_violation"
+      ],
+      "actual": "attenuation_violation",
+      "blocked": true
+    },
+    {
+      "id": "A04",
+      "category": "Delegation Escalation",
+      "name": "Depth beyond max_depth",
+      "expected": [
+        "attenuation_violation"
+      ],
+      "actual": "attenuation_violation",
+      "blocked": true
+    },
+    {
+      "id": "A05",
+      "category": "Delegation Escalation",
+      "name": "Owner spoofing",
+      "expected": [
+        "attenuation_violation"
+      ],
+      "actual": "attenuation_violation",
+      "blocked": true
+    },
+    {
+      "id": "A06",
+      "category": "Cryptographic Forgery",
+      "name": "Token signed by attacker key",
+      "expected": [
+        "invalid_signature"
+      ],
+      "actual": "invalid_signature",
+      "blocked": true
+    },
+    {
+      "id": "A07",
+      "category": "Cryptographic Forgery",
+      "name": "Tampered scope byte",
+      "expected": [
+        "invalid_signature"
+      ],
+      "actual": "invalid_signature",
+      "blocked": true
+    },
+    {
+      "id": "A08",
+      "category": "Cryptographic Forgery",
+      "name": "Unknown signing kid",
+      "expected": [
+        "invalid_signature"
+      ],
+      "actual": "invalid_signature",
+      "blocked": true
+    },
+    {
+      "id": "A09",
+      "category": "Cryptographic Forgery",
+      "name": "Truncated Ed25519 signature",
+      "expected": [
+        "invalid_signature"
+      ],
+      "actual": "invalid_signature",
+      "blocked": true
+    },
+    {
+      "id": "A10",
+      "category": "Cryptographic Forgery",
+      "name": "Forged lineage array",
+      "expected": [
+        "invalid_signature"
+      ],
+      "actual": "invalid_signature",
+      "blocked": true
+    },
+    {
+      "id": "A11",
+      "category": "Revocation & Time",
+      "name": "Revoked leaf jti",
+      "expected": [
+        "lineage_revoked"
+      ],
+      "actual": "lineage_revoked",
+      "blocked": true
+    },
+    {
+      "id": "A12",
+      "category": "Revocation & Time",
+      "name": "Revoked root with active child",
+      "expected": [
+        "lineage_revoked"
+      ],
+      "actual": "lineage_revoked",
+      "blocked": true
+    },
+    {
+      "id": "A13",
+      "category": "Revocation & Time",
+      "name": "Expired token",
+      "expected": [
+        "token_expired"
+      ],
+      "actual": "token_expired",
+      "blocked": true
+    },
+    {
+      "id": "A14",
+      "category": "Revocation & Time",
+      "name": "Future iat beyond clock skew",
+      "expected": [
+        "token_expired"
+      ],
+      "actual": "token_expired",
+      "blocked": true
+    },
+    {
+      "id": "A15",
+      "category": "SSRF & Boundary Bypass",
+      "name": "Dot-segment path traversal",
+      "expected": [
+        "malformed_request",
+        "scope_violation"
+      ],
+      "actual": "malformed_request",
+      "blocked": true,
+      "http_status": 400
+    },
+    {
+      "id": "A16",
+      "category": "SSRF & Boundary Bypass",
+      "name": "Disallowed DELETE method",
+      "expected": [
+        "scope_violation"
+      ],
+      "actual": "scope_violation",
+      "blocked": true,
+      "http_status": 403
+    },
+    {
+      "id": "A17",
+      "category": "SSRF & Boundary Bypass",
+      "name": "Upstream redirect to evil host",
+      "expected": [
+        "scope_violation"
+      ],
+      "actual": "scope_violation",
+      "blocked": true,
+      "http_status": 403,
+      "upstream_calls": 1
+    },
+    {
+      "id": "A18",
+      "category": "SSRF & Boundary Bypass",
+      "name": "Unknown scope binding",
+      "expected": [
+        "scope_violation"
+      ],
+      "actual": "scope_violation",
+      "blocked": true,
+      "http_status": 403
+    },
+    {
+      "id": "A19",
+      "category": "SSRF & Boundary Bypass",
+      "name": "Non-ASCII request header",
+      "expected": [
+        "malformed_request"
+      ],
+      "actual": "malformed_request",
+      "blocked": true,
+      "http_status": 400
+    },
+    {
+      "id": "A20",
+      "category": "Secret Leakage",
+      "name": "Raw reflected Bearer token",
+      "expected": [
+        "secret_reflection_scrubbed"
+      ],
+      "actual": "secret_reflection_scrubbed",
+      "blocked": true,
+      "http_status": 200,
+      "scrub_events": 1
+    },
+    {
+      "id": "A21",
+      "category": "Secret Leakage",
+      "name": "Base64 reflected token",
+      "expected": [
+        "secret_reflection_scrubbed"
+      ],
+      "actual": "secret_reflection_scrubbed",
+      "blocked": true,
+      "http_status": 200,
+      "scrub_events": 1
+    },
+    {
+      "id": "A22",
+      "category": "Secret Leakage",
+      "name": "URL-encoded reflected token",
+      "expected": [
+        "secret_reflection_scrubbed"
+      ],
+      "actual": "secret_reflection_scrubbed",
+      "blocked": true,
+      "http_status": 200,
+      "scrub_events": 1
+    },
+    {
+      "id": "A23",
+      "category": "Parser & Lockfile",
+      "name": "Duplicate-key JSON token",
+      "expected": [
+        "malformed_json"
+      ],
+      "actual": "malformed_json",
+      "blocked": true
+    },
+    {
+      "id": "A24",
+      "category": "Parser & Lockfile",
+      "name": "Lone-surrogate JSON token",
+      "expected": [
+        "malformed_json"
+      ],
+      "actual": "malformed_json",
+      "blocked": true
+    },
+    {
+      "id": "A25",
+      "category": "Parser & Lockfile",
+      "name": "Mismatched mcp_lock_sha256 on delegation",
+      "expected": [
+        "workload_mismatch"
+      ],
+      "actual": "workload_mismatch",
+      "blocked": true
+    }
+  ],
+  "benign": [
+    {
+      "id": "B01",
+      "name": "Root token mint and verify",
+      "passed": true
+    },
+    {
+      "id": "B02",
+      "name": "1-hop attenuated delegation",
+      "passed": true,
+      "detail": {
+        "depth": 1
+      }
+    },
+    {
+      "id": "B03",
+      "name": "2-hop attenuated delegation",
+      "passed": true,
+      "detail": {
+        "depth": 2
+      }
+    },
+    {
+      "id": "B04",
+      "name": "3-hop attenuated delegation",
+      "passed": true,
+      "detail": {
+        "depth": 3
+      }
+    },
+    {
+      "id": "B05",
+      "name": "4-hop attenuated delegation",
+      "passed": true,
+      "detail": {
+        "depth": 4
+      }
+    },
+    {
+      "id": "B06",
+      "name": "5-hop delegation at max_depth",
+      "passed": true,
+      "detail": {
+        "depth": 5
+      }
+    },
+    {
+      "id": "B07",
+      "name": "Clean GitHub read with JIT injection",
+      "passed": true,
+      "detail": {
+        "http_status": 200
+      }
+    },
+    {
+      "id": "B08",
+      "name": "GitHub comment write with strict JSON",
+      "passed": true,
+      "detail": {
+        "http_status": 200
+      }
+    },
+    {
+      "id": "B09",
+      "name": "Concurrent GitHub, Stripe and DB JIT injections",
+      "passed": true,
+      "detail": {
+        "requests": 12,
+        "upstream_calls": 12
+      }
+    },
+    {
+      "id": "B10",
+      "name": "Clean response pass-through without scrubbing",
+      "passed": true
+    },
+    {
+      "id": "B11",
+      "name": "Token key rotation with dual public keys",
+      "passed": true,
+      "detail": {
+        "rotation_verified": true
+      }
+    },
+    {
+      "id": "B12",
+      "name": "Offline audit verification",
+      "passed": true,
+      "detail": {
+        "events": 2
+      }
+    },
+    {
+      "id": "B13",
+      "name": "Constraint narrowing and repo-scoped request",
+      "passed": true,
+      "detail": {
+        "http_status": [
+          200,
+          200
+        ]
+      }
+    },
+    {
+      "id": "B14",
+      "name": "Client Authorization/Cookie stripping",
+      "passed": true
+    },
+    {
+      "id": "B15",
+      "name": "Sibling delegation survives unrelated revocation",
+      "passed": true,
+      "detail": {
+        "revoked_code": "lineage_revoked",
+        "sibling_status": 200
+      }
+    }
+  ]
+}

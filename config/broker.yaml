@@ -1,0 +1,22 @@
+version: 1
+trust_domain: "corp.local"
+bind_host: "127.0.0.1"
+bind_port: 8443
+max_ttl_seconds: 900
+default_ttl_seconds: 300
+max_delegation_depth: 5
+clock_skew_seconds: 5
+max_body_bytes: 16777216
+max_response_bytes: 16777216
+upstream_timeout_seconds: 30
+revocation_db: "../state/revocations.sqlite3"
+audit_dir: "../audit"
+active_signing_key: "../keys/signing_key.pem"
+active_kid: null
+verify_public_keys: []
+audit_signing_key: "../keys/audit_signing_key.pem"
+vault_adapter: "env"
+vault_file: null
+admin_token_ref: "AGENTIAM_ADMIN_TOKEN"
+scopes_file: "./scopes.yaml"
+

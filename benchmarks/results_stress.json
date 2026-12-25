@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "checks": 100000,
+  "categories": {
+    "token_mutations": 40000,
+    "delegation_trees": 20000,
+    "strict_json": 40000
+  },
+  "failures": 0,
+  "digest": "b8a941e425fe2262ca083fca06353ae7edfb46cbd03681c304d0b930a1d692f4",
+  "elapsed_seconds": 19.792,
+  "breakdown": {
+    "token": {
+      "valid": 4000,
+      "invalid_signature": 8000,
+      "malformed_json": 6000,
+      "malformed_request": 2000,
+      "token_expired": 4000,
+      "malformed_token": 16000
+    },
+    "delegation": {
+      "attenuation_violation": 12626,
+      "valid": 6423,
+      "workload_mismatch": 951
+    },
+    "strict_json": {
+      "accepted": 8000,
+      "rejected": 32000
+    }
+  }
+}

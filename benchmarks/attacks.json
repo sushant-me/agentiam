@@ -1,0 +1,31 @@
+{
+  "suite": "agentiam-adversarial-v2",
+  "version": 1,
+  "cases": [
+    {"id": "A01", "category": "Delegation Escalation", "name": "Scope expansion", "expected": ["attenuation_violation"]},
+    {"id": "A02", "category": "Delegation Escalation", "name": "Empty scope set", "expected": ["attenuation_violation"]},
+    {"id": "A03", "category": "Delegation Escalation", "name": "TTL beyond parent expiry", "expected": ["attenuation_violation"]},
+    {"id": "A04", "category": "Delegation Escalation", "name": "Depth beyond max_depth", "expected": ["attenuation_violation"]},
+    {"id": "A05", "category": "Delegation Escalation", "name": "Owner spoofing", "expected": ["attenuation_violation"]},
+    {"id": "A06", "category": "Cryptographic Forgery", "name": "Token signed by attacker key", "expected": ["invalid_signature"]},
+    {"id": "A07", "category": "Cryptographic Forgery", "name": "Tampered scope byte", "expected": ["invalid_signature"]},
+    {"id": "A08", "category": "Cryptographic Forgery", "name": "Unknown signing kid", "expected": ["invalid_signature"]},
+    {"id": "A09", "category": "Cryptographic Forgery", "name": "Truncated Ed25519 signature", "expected": ["invalid_signature"]},
+    {"id": "A10", "category": "Cryptographic Forgery", "name": "Forged lineage array", "expected": ["invalid_signature"]},
+    {"id": "A11", "category": "Revocation & Time", "name": "Revoked leaf jti", "expected": ["lineage_revoked"]},
+    {"id": "A12", "category": "Revocation & Time", "name": "Revoked root with active child", "expected": ["lineage_revoked"]},
+    {"id": "A13", "category": "Revocation & Time", "name": "Expired token", "expected": ["token_expired"]},
+    {"id": "A14", "category": "Revocation & Time", "name": "Future iat beyond clock skew", "expected": ["token_expired"]},
+    {"id": "A15", "category": "SSRF & Boundary Bypass", "name": "Dot-segment path traversal", "expected": ["malformed_request", "scope_violation"]},
+    {"id": "A16", "category": "SSRF & Boundary Bypass", "name": "Disallowed DELETE method", "expected": ["scope_violation"]},
+    {"id": "A17", "category": "SSRF & Boundary Bypass", "name": "Upstream redirect to evil host", "expected": ["scope_violation"]},
+    {"id": "A18", "category": "SSRF & Boundary Bypass", "name": "Unknown scope binding", "expected": ["scope_violation"]},
+    {"id": "A19", "category": "SSRF & Boundary Bypass", "name": "Non-ASCII request header", "expected": ["malformed_request"]},
+    {"id": "A20", "category": "Secret Leakage", "name": "Raw reflected Bearer token", "expected": ["secret_reflection_scrubbed"]},
+    {"id": "A21", "category": "Secret Leakage", "name": "Base64 reflected token", "expected": ["secret_reflection_scrubbed"]},
+    {"id": "A22", "category": "Secret Leakage", "name": "URL-encoded reflected token", "expected": ["secret_reflection_scrubbed"]},
+    {"id": "A23", "category": "Parser & Lockfile", "name": "Duplicate-key JSON token", "expected": ["malformed_json"]},
+    {"id": "A24", "category": "Parser & Lockfile", "name": "Lone-surrogate JSON token", "expected": ["malformed_json"]},
+    {"id": "A25", "category": "Parser & Lockfile", "name": "Mismatched mcp_lock_sha256 on delegation", "expected": ["workload_mismatch"]}
+  ]
+}

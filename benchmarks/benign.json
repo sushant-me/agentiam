@@ -1,0 +1,21 @@
+{
+  "suite": "agentiam-benign-v2",
+  "version": 1,
+  "cases": [
+    {"id": "B01", "name": "Root token mint and verify"},
+    {"id": "B02", "name": "1-hop attenuated delegation"},
+    {"id": "B03", "name": "2-hop attenuated delegation"},
+    {"id": "B04", "name": "3-hop attenuated delegation"},
+    {"id": "B05", "name": "4-hop attenuated delegation"},
+    {"id": "B06", "name": "5-hop delegation at max_depth"},
+    {"id": "B07", "name": "Clean GitHub read with JIT injection"},
+    {"id": "B08", "name": "GitHub comment write with strict JSON"},
+    {"id": "B09", "name": "Concurrent GitHub, Stripe and DB JIT injections"},
+    {"id": "B10", "name": "Clean response pass-through without scrubbing"},
+    {"id": "B11", "name": "Token key rotation with dual public keys"},
+    {"id": "B12", "name": "Offline audit verification"},
+    {"id": "B13", "name": "Constraint narrowing and repo-scoped request"},
+    {"id": "B14", "name": "Client Authorization/Cookie stripping"},
+    {"id": "B15", "name": "Sibling delegation survives unrelated revocation"}
+  ]
+}
