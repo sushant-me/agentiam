@@ -103,6 +103,8 @@ Open **http://127.0.0.1:8443/ui** and enter the admin secret to use the browser 
 
 **[Watch the 60-second product demo](docs/video/agentiam_product_demo.mp4)**: install and preflight, live dashboard, mint, delegate, blocked escalation, scrubbed boundary call, blocked path, lineage revocation, audit verification, and the OpenCode / Codex / DeepSeek Harness / Ollama integration pattern.
 
+**For security teams:** the [two-week fixed-scope pilot](docs/PILOT.md) takes one agent workflow from a standing API key to a verified authorization boundary. For protocol feedback, the [MCP call-authorization proposal](docs/MCP_PROPOSAL.md) is open for discussion.
+
 The sample config resolves relative paths against the directory containing `broker.yaml`, so `config/broker.yaml` points at `../keys`, `../state`, `../audit`, and `./scopes.yaml`.
 
 `doctor` performs the same integrity checks as `serve` without opening a listener. Like `serve`, it may initialize empty audit/state files on a first run; it never prints the admin secret.
