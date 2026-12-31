@@ -8,7 +8,7 @@
   },
   "failures": 0,
   "digest": "b8a941e425fe2262ca083fca06353ae7edfb46cbd03681c304d0b930a1d692f4",
-  "elapsed_seconds": 27.79,
+  "elapsed_seconds": 42.368,
   "breakdown": {
     "token": {
       "valid": 4000,

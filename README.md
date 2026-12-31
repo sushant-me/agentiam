@@ -1,15 +1,20 @@
 # agentiam
 
+**Category: the deterministic authorization layer for autonomous AI agents.**
+
+`agentiam` gives an agent a short-lived cryptographic identity instead of a standing API key. It binds that identity to the model, system prompt, audited tool lockfile, human owner, and SPIFFE subject; enforces monotone delegation; and injects vault secrets only at the network boundary. A prompt injection can still control the agent, but it should not inherit an unlimited, long-lived credential.
+
+Compare it with static keys, SPIFFE/SPIRE, macaroons/Biscuit, and LLM guardrails in [POSITION.md](docs/POSITION.md). The boundaries and non-goals are in [docs/SECURITY.md](docs/SECURITY.md).
+
 [![verify](https://github.com/sushant-me/agentiam/actions/workflows/verify.yml/badge.svg)](https://github.com/sushant-me/agentiam/actions/workflows/verify.yml)
 [![release](https://img.shields.io/github/v/release/sushant-me/agentiam)](https://github.com/sushant-me/agentiam/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![python](https://img.shields.io/badge/python-3.11%2B-blue.svg)](pyproject.toml)
+[![docs](https://img.shields.io/badge/docs-online-blue.svg)](https://sushant-me.github.io/agentiam/)
 
-**Deterministic cryptographic workload identity, monotone delegation, and a zero-standing-privilege credential broker for autonomous AI agents.**
+`agentiam` interposes a fail-closed control plane and a network-boundary proxy between AI agents and upstream APIs. In the broker path, the agent never receives the upstream secret: the proxy verifies the full lineage, enforces the exact scope-to-origin rule, fetches the secret from its vault after verification, injects it into one outbound request, and scrubs secret reflections from the response.
 
-`agentiam` interposes a fail-closed control plane and a network-boundary proxy between AI agents and upstream APIs. No agent ever receives a raw, long-lived credential. Every agent uses a short-lived Ed25519-signed workload token bound to its runtime fingerprint, delegates only strictly attenuated child tokens, and reaches upstream services only through a proxy that verifies the full lineage, enforces the exact scope-to-origin rule, injects the real secret inside the network boundary, and scrubs secret reflections from the response.
-
-This repository is the v2.1 reference implementation of the *Agentic Identity & Zero-Standing-Privilege Broker* engineering blueprint. It includes the implementation, a 10,315-test suite (315 behavioral/integration/property tests plus a 10,000-case deterministic matrix), a 100,000-check deterministic stress campaign, a 25-attack / 15-benign benchmark with latency and determinism gates, a terminal demo, a hardened container image, CI, and complete engineering documentation. A separate IEEE-format manuscript and a reader walkthrough accompany the artifact.
+This repository is the v2.2 reference implementation of the *Agentic Identity & Zero-Standing-Privilege Broker* engineering blueprint. It includes the implementation, a 10,317-test suite (317 behavioral/integration/property tests plus a 10,000-case deterministic matrix), a 100,000-check deterministic stress campaign, a 25-attack / 15-benign benchmark with latency and determinism gates, a terminal demo, a hardened container image, CI, and complete engineering documentation. A separate IEEE-format manuscript and a reader walkthrough accompany the artifact.
 
 ---
 
@@ -91,6 +96,12 @@ uv run agentiam doctor --config config/broker.yaml
 # Start the broker + boundary proxy (loopback only by default).
 uv run agentiam serve --config config/broker.yaml
 ```
+
+Open **http://127.0.0.1:8443/ui** and enter the admin secret to use the browser console.
+
+![agentiam browser console](docs/images/dashboard.png)
+
+**[Watch the 60-second product demo](docs/video/agentiam_product_demo.mp4)**: install and preflight, live dashboard, mint, delegate, blocked escalation, scrubbed boundary call, blocked path, lineage revocation, audit verification, and the OpenCode / Codex / DeepSeek Harness / Ollama integration pattern.
 
 The sample config resolves relative paths against the directory containing `broker.yaml`, so `config/broker.yaml` points at `../keys`, `../state`, `../audit`, and `./scopes.yaml`.
 
@@ -195,11 +206,11 @@ Current machine-recorded results:
 
 | Gate | Result |
 |------|--------|
-| Pytest unit/crypto/HTTP/audit/CLI/property suite | **10,315 passed**: 315 behavioral tests plus 10,000-case deterministic matrix |
+| Pytest unit/crypto/HTTP/audit/CLI/property suite | **10,317 passed**: 317 behavioral tests plus 10,000-case deterministic matrix |
 | Deterministic stress campaign | **100,000 checks**, 0 failures: 40,000 token mutations, 20,000 delegation-tree checks, 40,000 strict-JSON checks |
 | Adversarial benchmark | **25 / 25 blocked** (100%), including all A01–A25 blueprint classes |
 | Benign benchmark | **15 / 15 pass**, **0.0% false positives** |
-| Token verification + WAL lineage check | **p95 0.4830 ms** over 1,500 calls (target < 2.0 ms) |
+| Token verification + WAL lineage check | **p95 0.6950 ms** over 1,500 calls (target < 2.0 ms) |
 | Determinism | Three consecutive benchmark runs produce the identical findings digest |
 | Offline audit gate | Valid log accepted with external head; tampered copy rejected |
 
@@ -275,11 +286,15 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 
 ## Documentation
 
+- [Online documentation](https://sushant-me.github.io/agentiam/): rendered architecture, security, deployment and writing
+- [Position and comparison](docs/POSITION.md): the category, honest comparison table, and non-goals
+- [Browser console](docs/DASHBOARD.md): login, dashboard, mint, delegate, boundary test, revocation, audit
 - [Architecture](docs/ARCHITECTURE.md): protocol, schemas, verification order, quotas, audit design
 - [Threat model and security](docs/SECURITY.md): adversary capabilities, guarantees, denial codes, incident response
 - [Deployment](docs/DEPLOYMENT.md): production checklist, key rotation, backups, monitoring
 - [Roadmap and compatibility](docs/ROADMAP.md): schema stability, near-term adapters, non-goals
 - [Contributing](CONTRIBUTING.md): development workflow, change map, security report route
+- [Releasing](docs/RELEASING.md): tag-driven releases, checksums, provenance attestations and PyPI trusted publishing
 - [Blueprint compliance](docs/COMPLIANCE.md): requirement-by-requirement matrix
 - The IEEE-format manuscript and the start-to-finish reader walkthrough are delivered separately with the submission.
 

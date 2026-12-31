@@ -50,6 +50,7 @@ if [ "$healthy" -ne 1 ]; then
 fi
 
 curl --fail --silent --show-error "http://127.0.0.1:${PORT}/healthz" | grep -q '"status":"ok"'
+curl --fail --silent --show-error "http://127.0.0.1:${PORT}/ui" | grep -q '<title>agentiam'
 docker exec "$NAME" agentiam doctor --config /etc/agentiam/broker.yaml --allow-public-bind >/tmp/agentiam-doctor.json
 grep -q '"status": "ok"' /tmp/agentiam-doctor.json
 if grep -q "$ADMIN" /tmp/agentiam-doctor.json; then

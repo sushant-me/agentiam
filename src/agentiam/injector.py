@@ -8,6 +8,7 @@ import re
 import time
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from importlib import resources
 from typing import Any
 from urllib.parse import quote, quote_plus
 
@@ -21,7 +22,7 @@ from starlette.routing import Route
 from .config import ScopeBinding, ScopesConfig
 from .delegation import MAX_TOKEN_WIRE_CHARS, Token, TokenService
 from .errors import AgentIAMError, DenialCode, deny
-from .strict_json import parse_json_deny
+from .strict_json import StrictJSONError, parse_json_deny, parse_json_strict
 from .vault import VaultAdapter, VaultError
 
 REDACTION = b"[REDACTED_BY_AGENTIAM]"
@@ -423,6 +424,122 @@ def create_app(
     async def healthz(request: Request) -> JSONResponse:
         return JSONResponse({"status": "ok"})
 
+    def _ui_headers(content_type: str) -> dict[str, str]:
+        return {
+            "Content-Type": content_type,
+            "Cache-Control": "no-store",
+            "X-Content-Type-Options": "nosniff",
+            "Referrer-Policy": "no-referrer",
+            "Content-Security-Policy": (
+                "default-src 'none'; script-src 'self'; style-src 'self'; "
+                "connect-src 'self'; img-src 'self' data:; base-uri 'none'; "
+                "form-action 'none'; frame-ancestors 'none'"
+            ),
+        }
+
+    def ui_asset(name: str) -> Response:
+        asset = resources.files("agentiam").joinpath("ui").joinpath(name)
+        media_type = {
+            "index.html": "text/html; charset=utf-8",
+            "app.css": "text/css; charset=utf-8",
+            "app.js": "text/javascript; charset=utf-8",
+        }.get(name, "application/octet-stream")
+        try:
+            data = asset.read_bytes()
+        except OSError:
+            return JSONResponse(
+                {"denied": DenialCode.MALFORMED_REQUEST.value, "detail": "UI asset not found"},
+                status_code=404,
+                headers=_ui_headers("application/json"),
+            )
+        return Response(content=data, headers=_ui_headers(media_type))
+
+    async def ui_index(request: Request) -> Response:
+        return ui_asset("index.html")
+
+    async def ui_status(request: Request) -> JSONResponse:
+        try:
+            inspection = _inspect_request_headers(
+                list(request.scope.get("headers", [])), require_token=False
+            )
+            _check_admin(admin_secret, inspection)
+            head = service.audit.snapshot_head()
+            return JSONResponse(
+                {
+                    "status": "ok",
+                    "trust_domain": config.trust_domain,
+                    "bind": f"{config.bind_host}:{config.bind_port}",
+                    "active_kid": service.keyring.active_kid,
+                    "audit_kid": head.get("kid"),
+                    "audit_events": head["count"],
+                    "audit_head": head["head_hash"],
+                    "audit_dir": str(config.audit_dir),
+                    "revocation_db": str(config.revocation_db),
+                    "scopes": [
+                        {
+                            "name": name,
+                            "origin": binding.upstream_origin,
+                            "methods": list(binding.allowed_methods),
+                            "path_regex": binding.allowed_path_pattern.pattern,
+                        }
+                        for name, binding in sorted(scopes.scopes.items())
+                    ],
+                },
+                headers=_ui_headers("application/json"),
+            )
+        except AgentIAMError as exc:
+            return control_deny(
+                code=exc.code, message=exc.message, endpoint="ui_status", method=request.method
+            )
+
+    async def ui_audit(request: Request) -> JSONResponse:
+        try:
+            inspection = _inspect_request_headers(
+                list(request.scope.get("headers", [])), require_token=False
+            )
+            _check_admin(admin_secret, inspection)
+            raw_limit = request.query_params.get("limit", "50")
+            if not raw_limit.isdigit():
+                raise deny(DenialCode.MALFORMED_REQUEST, "limit must be a positive integer")
+            limit = int(raw_limit)
+            if not 1 <= limit <= 200:
+                raise deny(DenialCode.MALFORMED_REQUEST, "limit must be between 1 and 200")
+            path = service.audit.events_path
+            events: list[dict[str, Any]] = []
+            size = 0
+            try:
+                size = path.stat().st_size
+                with path.open("rb") as handle:
+                    if size > 2_000_000:
+                        handle.seek(size - 2_000_000)
+                    raw = handle.read()
+            except FileNotFoundError:
+                raw = b""
+            lines = raw.splitlines()
+            if size > 2_000_000 and lines:
+                lines = lines[1:]
+            for line in lines[-limit:]:
+                if not line:
+                    continue
+                try:
+                    event = parse_json_strict(line)
+                except StrictJSONError as exc:
+                    raise deny(
+                        DenialCode.AUDIT_INTEGRITY_ERROR, "audit event is not valid JSON"
+                    ) from exc
+                if not isinstance(event, dict):
+                    raise deny(DenialCode.AUDIT_INTEGRITY_ERROR, "audit event must be an object")
+                events.append(event)
+            head = service.audit.snapshot_head()
+            return JSONResponse(
+                {"events": events, "count": head["count"], "head": head["head_hash"]},
+                headers=_ui_headers("application/json"),
+            )
+        except AgentIAMError as exc:
+            return control_deny(
+                code=exc.code, message=exc.message, endpoint="ui_audit", method=request.method
+            )
+
     async def proxy(request: Request) -> Response:
         scope = str(request.path_params.get("scope", ""))
         upstream_path = str(request.path_params.get("upstream_path", ""))
@@ -780,6 +897,12 @@ def create_app(
 
     routes = [
         Route("/healthz", healthz, methods=["GET"]),
+        Route("/ui", ui_index, methods=["GET"]),
+        Route("/ui/", ui_index, methods=["GET"]),
+        Route("/ui/app.css", lambda request: ui_asset("app.css"), methods=["GET"]),
+        Route("/ui/app.js", lambda request: ui_asset("app.js"), methods=["GET"]),
+        Route("/v1/ui/status", ui_status, methods=["GET"]),
+        Route("/v1/ui/audit", ui_audit, methods=["GET"]),
         Route("/proxy/{scope}", proxy_missing_path, methods=_HTTP_METHODS),
         Route("/proxy/{scope}/{upstream_path:path}", proxy, methods=_HTTP_METHODS),
         Route("/v1/mint", control_mint, methods=["POST"]),

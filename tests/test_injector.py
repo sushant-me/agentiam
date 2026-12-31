@@ -89,6 +89,51 @@ async def test_healthz_and_404(env) -> None:
         assert wrong_method.json()["denied"] == "malformed_request"
 
 
+async def test_console_assets_and_status_require_admin(env) -> None:
+    async with env.asgi_client() as client:
+        page = await client.get("/ui")
+        assert page.status_code == 200
+        assert "agentiam" in page.text and "/ui/app.js" in page.text
+        assert "default-src 'none'" in page.headers["content-security-policy"]
+        assert "frame-ancestors 'none'" in page.headers["content-security-policy"]
+        css = await client.get("/ui/app.css")
+        assert css.status_code == 200 and css.headers["content-type"].startswith("text/css")
+        js = await client.get("/ui/app.js")
+        assert js.status_code == 200 and "text/javascript" in js.headers["content-type"]
+        unauth = await client.get("/v1/ui/status")
+        assert unauth.status_code == 401
+        assert unauth.json()["denied"] == "authentication_error"
+        status = await client.get("/v1/ui/status", headers={"X-AgentIAM-Admin": ADMIN_TOKEN})
+        assert status.status_code == 200, status.text
+        payload = status.json()
+        assert payload["status"] == "ok"
+        assert payload["trust_domain"] == "corp.local"
+        assert payload["scopes"]
+        assert all("secret_ref" not in scope for scope in payload["scopes"])
+        assert ADMIN_TOKEN not in status.text
+        audit = await client.get("/v1/ui/audit?limit=5", headers={"X-AgentIAM-Admin": ADMIN_TOKEN})
+        assert audit.status_code == 200
+        events = audit.json()["events"]
+        assert events and events[-1]["event"] == "CONTROL_DENY"
+        assert events[-1]["detail"]["endpoint"] == "ui_status"
+        bad_limit = await client.get(
+            "/v1/ui/audit?limit=0", headers={"X-AgentIAM-Admin": ADMIN_TOKEN}
+        )
+        assert bad_limit.status_code == 400
+        assert bad_limit.json()["denied"] == "malformed_request"
+
+
+async def test_console_audit_lists_signed_events(env) -> None:
+    token = env.mint(scopes=["test:echo:read"])
+    async with env.asgi_client() as client:
+        audit = await client.get("/v1/ui/audit?limit=10", headers={"X-AgentIAM-Admin": ADMIN_TOKEN})
+        assert audit.status_code == 200
+        events = audit.json()["events"]
+        assert events and events[-1]["event"] == "MINT"
+        assert events[-1]["jti"] == token.jti
+        assert ADMIN_TOKEN not in audit.text
+
+
 async def test_read_injection_and_header_hygiene(env, upstream) -> None:
     token = env.mint()
     async with env.asgi_client() as client:

@@ -14,11 +14,11 @@
   },
   "latency": {
     "calls": 1500,
-    "p50_ms": 0.3019,
-    "p95_ms": 0.483,
-    "p99_ms": 0.6294,
-    "mean_ms": 0.3267,
-    "max_ms": 0.911,
+    "p50_ms": 0.4567,
+    "p95_ms": 0.695,
+    "p99_ms": 0.8631,
+    "mean_ms": 0.4759,
+    "max_ms": 1.1524,
     "gate_p95_lt_2ms": true
   },
   "determinism": {

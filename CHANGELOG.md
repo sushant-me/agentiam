@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.2.0 (2026-12-31)
+
+- Added the browser console at `/ui`: live trust-domain, scope, key, listener and audit status; a signed audit trail; and forms for mint, delegate, boundary test, revocation and agent connection.
+- Added admin-only console APIs (`/v1/ui/status`, `/v1/ui/audit`) with strict same-origin Content Security Policy. Vault secret references and values are never returned.
+- Added the position paper (`docs/POSITION.md`), three long-form engineering posts, and a rendered documentation site (MkDocs Material + GitHub Pages workflow).
+- Added the product demo video and setup path for OpenCode, Codex, DeepSeek Harness and Ollama.
+- Bumped the test suite to 10,317 tests (317 behavioral, integration, cryptographic, CLI and property tests plus the 10,000-case matrix).
+
 ## 2.1.0 (2026-12-25)
 
 - Added `agentiam doctor`, a read-only preflight that validates configuration, key custody, audit integrity, SQLite state, bind policy, and vault admin resolution without opening a listener. Output never contains the admin secret.

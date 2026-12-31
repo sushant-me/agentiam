@@ -1,6 +1,6 @@
 # agentiam Architecture
 
-This document describes the v2.0 implementation shipped in `src/agentiam`. The authoritative requirements are in [blueprint-v2.txt](../blueprint-v2.txt); the requirement-by-requirement mapping is in [COMPLIANCE.md](COMPLIANCE.md).
+This document describes the current implementation shipped in `src/agentiam`. The authoritative requirements are in [blueprint-v2.txt](blueprint-v2.txt); the requirement-by-requirement mapping is in [COMPLIANCE.md](COMPLIANCE.md).
 
 ## 1. Trust boundary
 
@@ -128,7 +128,7 @@ When minting child `C` from verified parent `P`:
 3. **Bounded depth**: `C.depth == P.depth + 1 ≤ max_delegation_depth`, else `attenuation_violation`.
 4. **Lineage continuity**: `C.parent_jti == P.jti`, `C.lineage == P.lineage + [C.jti]`, and `C.jti` is freshly random (128-bit hex).
 5. **Owner immutability**: `C.owner == P.owner`; a different valid owner is `attenuation_violation`; an invalid owner string is `malformed_request`.
-6. **Lockfile pinning**: `C.mcp_lock_sha256 == P.mcp_lock_sha256`. A supplied mismatch is `workload_mismatch`; v2.0 has no re-attestation path.
+6. **Lockfile pinning**: `C.mcp_lock_sha256 == P.mcp_lock_sha256`. A supplied mismatch is `workload_mismatch`; the current design has no re-attestation path.
 7. **Constraint narrowing**: every key in `P.constraints` must be present in `C.constraints` and must be equal or narrower. `max_requests` may only decrease; `repo` must remain equal. Child may add known restriction keys not present in the parent; unknown keys are rejected.
 
 ### 5.4 Constraint enforcement

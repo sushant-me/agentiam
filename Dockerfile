@@ -35,7 +35,7 @@ LABEL org.opencontainers.image.title="agentiam" \
       org.opencontainers.image.description="Deterministic cryptographic workload identity, monotone delegation, and zero-standing-privilege broker for AI agents" \
       org.opencontainers.image.source="https://github.com/sushant-me/agentiam" \
       org.opencontainers.image.licenses="MIT" \
-      org.opencontainers.image.version="2.1.0"
+      org.opencontainers.image.version="2.2.0"
 USER 10001:10001
 EXPOSE 8443
 VOLUME ["/var/lib/agentiam"]

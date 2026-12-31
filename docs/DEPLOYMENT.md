@@ -139,7 +139,7 @@ The broker's access log is disabled by the CLI to avoid query-string leakage. Sh
 4. Deploy, restart, verify `/healthz` and a canary mint/verify/revoke flow.
 5. Check `verify-audit` with the pinned head before removing the old deployment.
 
-Schema changes to `revocations.sqlite3` are additive in v2.0 (`quotas` table); take a consistent backup before upgrading. Audit event field changes are not backward compatible: keep the existing verifier version for old logs if you change the schema.
+Schema changes to `revocations.sqlite3` are additive in the current release (`quotas` table); take a consistent backup before upgrading. Audit event field changes are not backward compatible: keep the existing verifier version for old logs if you change the schema.
 
 ## 9. Container deployment
 

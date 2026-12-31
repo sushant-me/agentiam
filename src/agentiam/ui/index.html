@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>agentiam · authorization broker</title>
+  <link rel="stylesheet" href="/ui/app.css">
+  <script src="/ui/app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <span class="brand-name">agentiam</span>
+      <span class="brand-sub">deterministic authorization broker</span>
+    </div>
+    <div class="top-actions">
+      <a class="ghost-link" href="https://sushant-me.github.io/agentiam/" target="_blank" rel="noreferrer">docs</a>
+      <span class="conn"><span id="conn-dot" class="dot"></span><span id="conn-label">not connected</span></span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section id="login-view" class="login-card">
+      <div class="eyebrow">CONTROL PLANE</div>
+      <h1>Open the broker console</h1>
+      <p class="muted">Enter the admin secret from the broker's vault. It stays in this page's memory and is sent only to this origin.</p>
+      <form id="login-form" autocomplete="off">
+        <label for="admin-token">Admin secret</label>
+        <input id="admin-token" name="admin-token" type="password" required spellcheck="false" autocomplete="off" placeholder="AGENTIAM_ADMIN_TOKEN">
+        <button type="submit" class="primary">Connect to broker</button>
+      </form>
+      <p id="login-error" class="error" role="alert"></p>
+      <div class="hint-row">
+        <span class="hint">Local demo: <code>AGENTIAM_ADMIN_TOKEN</code></span>
+        <span class="hint">The console reads scopes, audit and status. It never displays vault secrets.</span>
+      </div>
+    </section>
+
+    <section id="app-view" hidden>
+      <nav class="tabs" aria-label="Console sections">
+        <button class="tab active" data-view="overview">Overview</button>
+        <button class="tab" data-view="scopes">Scopes</button>
+        <button class="tab" data-view="mint">Mint token</button>
+        <button class="tab" data-view="delegate">Delegate</button>
+        <button class="tab" data-view="call">Try boundary</button>
+        <button class="tab" data-view="revoke">Revoke</button>
+        <button class="tab" data-view="audit">Audit trail</button>
+        <button class="tab" data-view="agents">Connect agents</button>
+      </nav>
+
+      <section id="view-overview" class="view">
+        <div class="view-head">
+          <div>
+            <div class="eyebrow">LIVE STATUS</div>
+            <h2>The boundary, at a glance</h2>
+          </div>
+          <button id="refresh-status" class="secondary">Refresh</button>
+        </div>
+        <div class="stats">
+          <article class="stat"><span class="stat-label">Trust domain</span><strong id="stat-domain">-</strong></article>
+          <article class="stat"><span class="stat-label">Scopes</span><strong id="stat-scopes">-</strong></article>
+          <article class="stat"><span class="stat-label">Signed events</span><strong id="stat-events">-</strong></article>
+          <article class="stat"><span class="stat-label">Active key</span><strong id="stat-kid" class="mono">-</strong></article>
+          <article class="stat wide"><span class="stat-label">Listener</span><strong id="stat-bind" class="mono">-</strong></article>
+          <article class="stat wide"><span class="stat-label">Audit head</span><strong id="stat-head" class="mono small">-</strong></article>
+        </div>
+        <div class="split">
+          <article class="panel">
+            <h3>How a request moves</h3>
+            <ol class="flow">
+              <li><b>Mint.</b> A human sponsor issues a short-lived root token.</li>
+              <li><b>Delegate.</b> A child gets a subset of scopes, a shorter TTL, and the same owner and lock pin.</li>
+              <li><b>Verify.</b> The proxy checks signature, strict claims, time, full-lineage revocation, scope, path and quota.</li>
+              <li><b>Inject.</b> The vault secret is fetched only after those checks, then used for one upstream request.</li>
+              <li><b>Scrub and seal.</b> Reflections are removed and every decision is posted to the signed audit chain.</li>
+            </ol>
+          </article>
+          <article class="panel">
+            <h3>Current session</h3>
+            <div id="session-summary" class="session-list"></div>
+            <p class="muted small">Tokens live only in this page's memory. Refresh the page and they are gone; the broker state remains.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="view-scopes" class="view" hidden>
+        <div class="view-head">
+          <div><div class="eyebrow">POLICY</div><h2>Operator-owned scopes</h2></div>
+          <button id="refresh-scopes" class="secondary">Refresh</button>
+        </div>
+        <p class="muted">An agent picks a scope name. It cannot change the origin, method, or anchored path rule behind that name.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Scope</th><th>Origin</th><th>Methods</th><th>Path rule</th></tr></thead>
+            <tbody id="scopes-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-mint" class="view" hidden>
+        <div class="view-head"><div><div class="eyebrow">STAGE 1</div><h2>Mint a root workload token</h2></div></div>
+        <div class="split">
+          <form id="mint-form" class="panel form-panel">
+            <label>SPIFFE subject<input id="mint-sub" required value="spiffe://corp.local/agent/pr-reviewer"></label>
+            <label>Human owner<input id="mint-owner" required value="alice@corp.local"></label>
+            <label>Model id<input id="mint-model" required value="claude-sonnet-4-6"></label>
+            <label>System prompt SHA-256<input id="mint-prompt" required spellcheck="false" class="mono small" value="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"></label>
+            <label>Tool lockfile SHA-256<input id="mint-lock" required spellcheck="false" class="mono small" value="bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"></label>
+            <fieldset><legend>Scopes</legend><div id="mint-scopes" class="checks"></div></fieldset>
+            <div class="form-row">
+              <label>TTL seconds<input id="mint-ttl" type="number" value="300" min="1" max="900"></label>
+              <label>max_requests<input id="mint-max" type="number" value="20" min="1" max="100000"></label>
+            </div>
+            <label>Repository constraint (optional)<input id="mint-repo" spellcheck="false" placeholder="owner/name" value=""></label>
+            <button type="submit" class="primary">Mint root token</button>
+          </form>
+          <div class="panel result-panel">
+            <div class="eyebrow">RESULT</div>
+            <div id="mint-result" class="result empty">Mint a token to see its identity, lineage and expiry.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-delegate" class="view" hidden>
+        <div class="view-head"><div><div class="eyebrow">STAGE 2</div><h2>Delegate less, never more</h2></div></div>
+        <div class="split">
+          <form id="delegate-form" class="panel form-panel">
+            <label>Parent token<select id="delegate-parent" required></select></label>
+            <label>Child SPIFFE subject<input id="delegate-sub" required value="spiffe://corp.local/agent/pr-reviewer-sub"></label>
+            <label>Child model id<input id="delegate-model" required value="claude-sonnet-4-6"></label>
+            <label>Child prompt SHA-256<input id="delegate-prompt" required spellcheck="false" class="mono small" value="cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"></label>
+            <fieldset><legend>Requested child scopes</legend><div id="delegate-scopes" class="checks"></div></fieldset>
+            <div class="form-row">
+              <label>TTL seconds<input id="delegate-ttl" type="number" value="60" min="1" max="900"></label>
+              <label>max_requests<input id="delegate-max" type="number" value="5" min="1" max="100000"></label>
+            </div>
+            <label>Repository constraint (optional)<input id="delegate-repo" spellcheck="false" placeholder="owner/name" value=""></label>
+            <button type="submit" class="primary">Delegate child token</button>
+          </form>
+          <div class="panel result-panel">
+            <div class="eyebrow">RESULT</div>
+            <div id="delegate-result" class="result empty">Choose a parent, then ask for a smaller child. Try asking for a scope the parent does not have to see the guard.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-call" class="view" hidden>
+        <div class="view-head"><div><div class="eyebrow">STAGE 3</div><h2>Try the boundary</h2></div></div>
+        <div class="split">
+          <form id="call-form" class="panel form-panel">
+            <label>Workload token<select id="call-token" required></select></label>
+            <div class="form-row">
+              <label>Scope<select id="call-scope" required></select></label>
+              <label>Method<select id="call-method"><option>GET</option><option>POST</option></select></label>
+            </div>
+            <label>Upstream path<input id="call-path" required spellcheck="false" value="/echo"></label>
+            <label>Query string<input id="call-query" spellcheck="false" placeholder="optional"></label>
+            <label>JSON body<textarea id="call-body" rows="4" spellcheck="false">{}</textarea></label>
+            <button type="submit" class="primary">Send through broker</button>
+          </form>
+          <div class="panel result-panel">
+            <div class="eyebrow">HTTP RESULT</div>
+            <div id="call-result" class="result empty">The demo scope <code>demo:echo:read</code> forwards to a local mock upstream. Try a path outside the regex to see a fail-closed denial.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-revoke" class="view" hidden>
+        <div class="view-head"><div><div class="eyebrow">KILL SWITCH</div><h2>Revoke a lineage</h2></div></div>
+        <div class="split">
+          <form id="revoke-form" class="panel form-panel">
+            <label>Token to revoke<select id="revoke-token" required></select></label>
+            <label>Reason<input id="revoke-reason" value="incident-42"></label>
+            <button type="submit" class="danger">Revoke lineage</button>
+          </form>
+          <div class="panel result-panel">
+            <div class="eyebrow">RESULT</div>
+            <div id="revoke-result" class="result empty">Revoking a parent kills every descendant on the next request.</div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-audit" class="view" hidden>
+        <div class="view-head">
+          <div><div class="eyebrow">ATTRIBUTION</div><h2>Signed audit trail</h2></div>
+          <button id="refresh-audit" class="secondary">Refresh</button>
+        </div>
+        <p class="muted">Every row is part of a signed hash chain. Secrets never appear here. Head: <code id="audit-head" class="mono small">-</code></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Seq</th><th>Time</th><th>Event</th><th>Verdict</th><th>Actor / subject</th><th>Scope</th><th>Code</th></tr></thead>
+            <tbody id="audit-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-agents" class="view" hidden>
+        <div class="view-head"><div><div class="eyebrow">INTEGRATION</div><h2>Point your agent at the broker</h2></div></div>
+        <p class="muted">`agentiam` is not a generic forward proxy. The agent, or the tool layer that acts for it, calls the broker URL with a workload token. Any agent that can make an HTTP or shell tool call can use it.</p>
+        <div class="agent-grid">
+          <article class="panel">
+            <h3>OpenCode</h3>
+            <p>Give the tool a wrapper command that calls the broker, not an upstream key. Keep the workload token outside the prompt.</p>
+          </article>
+          <article class="panel">
+            <h3>Codex</h3>
+            <p>Use the broker as the network tool in the sandbox. The agent gets a scoped token; the upstream key remains in the broker's vault.</p>
+          </article>
+          <article class="panel">
+            <h3>DeepSeek Harness</h3>
+            <p>Register a tool that calls <code>/proxy/&lt;scope&gt;/&lt;path&gt;</code> with <code>X-AgentIAM-Token</code>. Do not expose the vault secret to the tool process.</p>
+          </article>
+          <article class="panel">
+            <h3>Ollama tool calling</h3>
+            <p>The model proposes a tool call; your Python tool handler performs the broker request. The model never sees a real API key.</p>
+          </article>
+        </div>
+        <div class="panel code-panel">
+          <div class="eyebrow">ONE TOOL CALL, ANY SHELL-CAPABLE AGENT</div>
+          <pre><code>export AGENTIAM_TOKEN="&lt;token from Mint&gt;"
+curl -sS \
+  -H "X-AgentIAM-Token: $AGENTIAM_TOKEN" \
+  http://127.0.0.1:8443/proxy/demo:echo:read/echo</code></pre>
+          <p class="muted small">The broker verifies the token, lineage, scope and path, injects the vault secret, and scrubs the response. The agent never receives the upstream secret.</p>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div id="toast" class="toast" hidden></div>
+</body>
+</html>
