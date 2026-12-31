@@ -80,10 +80,12 @@ If any step fails, the call must not execute. The error response can include a s
 
 ## Working implementation and evidence
 
-This proposal is distilled from two MIT-licensed implementations and a local attack lab:
+This proposal is distilled from an agentiam implementation, a related MCP verification proxy, and a local attack lab:
 
 - [agentiam](https://github.com/sushant-me/agentiam): deterministic Ed25519 workload tokens, seven delegation invariants, SQLite WAL full-lineage revocation, a boundary proxy with just-in-time secret injection and response scrubbing, and a signed hash-chained audit log. The [architecture](ARCHITECTURE.md) and [security model](SECURITY.md) document the exact rules. It is not on PyPI yet; install from the [v2.2.0 release](https://github.com/sushant-me/agentiam/releases/tag/v2.2.0).
-- [verifymcp](https://github.com/sushant-me/verifymcp): an MCP tool-call boundary that checks strict JSON, taint, rules, and signed receipts. The local [offensive MCP benchmark](https://github.com/sushant-me/verifymcp) result shows a poisoned tool description being denied in OpenCode and DeepSeek Harness with a verifiable receipt chain.
+- [verifymcp](https://github.com/sushant-me/verifymcp): an MCP tool-call boundary that checks strict JSON, taint, rules, and signed receipts.
+
+In a local, synthetic lab (no third-party production MCP server was contacted), a poisoned tool description was denied in OpenCode and DeepSeek Harness, and the MCP receipt chain verified offline. The full lab report is being prepared; the synthetic target and harness will be published with it.
 
 The evaluation is local and author-built. The agentiam gate runs 10,317 tests, 100,000 stress checks, 25 adversarial cases, and 15 benign workflows; current numbers and limitations are in [POSITION.md](POSITION.md) and [SECURITY.md](SECURITY.md). No third-party production MCP server was contacted.
 
