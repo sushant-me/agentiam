@@ -22,7 +22,6 @@ import sys
 import urllib.error
 import urllib.request
 
-
 TOOL_SPEC = {
     "type": "function",
     "function": {
