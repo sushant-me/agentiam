@@ -124,6 +124,17 @@ docker compose exec agentiam agentiam doctor --config /etc/agentiam/broker.yaml 
 
 Replace `docker/broker.yaml` and `docker/scopes.yaml` with your tenant policy and supply upstream secrets through the environment or a mounted vault file. Terminate TLS and authenticate agents at an mTLS reverse proxy in front of the container; do not expose port 8443 directly to an untrusted network. To rebuild and exercise the container security properties, run `./scripts/docker_smoke.sh`.
 
+### Connect an agent
+
+Any agent that can run a shell or HTTP tool can use the broker without a native plugin:
+
+```bash
+export AGENTIAM_TOKEN="<short-lived token from Mint>"
+scripts/agentiam_call.sh --scope demo:echo:read --path /echo
+```
+
+The wrapper reads the token only from `AGENTIAM_TOKEN` or a 0600 `AGENTIAM_TOKEN_FILE` and sends it as `X-AgentIAM-Token`. The [agent integration guide](integrations/README.md) has the OpenCode, Codex, DeepSeek Harness, and Ollama tool-call patterns, including a standard-library Ollama tool handler.
+
 Mint a root token as the human sponsor:
 
 ```bash
@@ -294,6 +305,7 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 - [MCP call-authorization proposal](docs/MCP_PROPOSAL.md): draft profile for workload identity, lineage revocation, and decision receipts
 - [Browser console](docs/DASHBOARD.md): login, dashboard, mint, delegate, boundary test, revocation, audit
 - [Evaluation and reproduction](docs/BENCHMARK.md): exact release 2.2.0 results, matrix coverage, and what the tests do not prove
+- [Agent integrations](integrations/README.md): shell wrapper, OpenCode, Codex, DeepSeek Harness and Ollama tool-call patterns
 - [Architecture](docs/ARCHITECTURE.md): protocol, schemas, verification order, quotas, audit design
 - [Threat model and security](docs/SECURITY.md): adversary capabilities, guarantees, denial codes, incident response
 - [Deployment](docs/DEPLOYMENT.md): production checklist, key rotation, backups, monitoring
