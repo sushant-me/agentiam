@@ -82,7 +82,7 @@ If any step fails, the call must not execute. The error response can include a s
 
 This proposal is distilled from an agentiam implementation, a related MCP verification proxy, and a local attack lab:
 
-- [agentiam](https://github.com/sushant-me/agentiam): deterministic Ed25519 workload tokens, seven delegation invariants, SQLite WAL full-lineage revocation, a boundary proxy with just-in-time secret injection and response scrubbing, and a signed hash-chained audit log. The [architecture](ARCHITECTURE.md) and [security model](SECURITY.md) document the exact rules. It is not on PyPI yet; install from the [v2.2.0 release](https://github.com/sushant-me/agentiam/releases/tag/v2.2.0).
+- [agentiam](https://github.com/sushant-me/agentiam): deterministic Ed25519 workload tokens, seven delegation invariants, SQLite WAL full-lineage revocation, a boundary proxy with just-in-time secret injection and response scrubbing, and a signed hash-chained audit log. The [architecture](ARCHITECTURE.md) and [security model](SECURITY.md) document the exact rules. It is not on PyPI yet; install from the [v2.3.0 release](https://github.com/sushant-me/agentiam/releases/tag/v2.3.0).
 - [verifymcp](https://github.com/sushant-me/verifymcp): an MCP tool-call boundary that checks strict JSON, taint, rules, and signed receipts.
 
 In a local, synthetic lab (no third-party production MCP server was contacted), a poisoned tool description was denied in OpenCode and DeepSeek Harness, and the MCP receipt chain verified offline. The full lab report is being prepared; the synthetic target and harness will be published with it.

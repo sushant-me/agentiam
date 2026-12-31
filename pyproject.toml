@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "agentiam"
-version = "2.2.0"
+version = "2.3.0"
 description = "Deterministic, fail-closed cryptographic workload identity, attenuated delegation, and zero-standing-privilege credential broker for autonomous agents"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -56,7 +56,7 @@ packages = ["src/agentiam"]
 
 [tool.hatch.build.targets.sdist]
 include = [
-  "src", "config", "benchmarks", "scripts", "tests", "docs",
+  "src", "config", "benchmarks", "scripts", "tests", "docs", "integrations",
   "README.md", "SECURITY.md", "CHANGELOG.md", "LICENSE", "CITATION.cff",
 ]
 

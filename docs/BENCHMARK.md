@@ -24,7 +24,7 @@ The eight gates are:
 
 Results are written to `benchmarks/results.json` and `benchmarks/results_stress.json`. The benchmark suite is in `benchmarks/run_bench.py`, `benchmarks/attacks.json`, and `benchmarks/benign.json`. The stress generator is `scripts/stress_100k.py`.
 
-## Release 2.2.0 results
+## Release 2.3.0 results
 
 Measured on one Linux x86_64 host with Python 3.11, `cryptography` 51.0.1, `httpx` 0.29.0, `starlette` 1.11.2, `uvicorn` 0.58.0 and SQLite 3.54.1. The upstreams are local HTTP servers; the broker and test upstream share the host over loopback.
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.3.0 (2026-12-31)
+
+- Added runnable agent-side integrations: a shell wrapper, an Ollama tool-calling loop, and a stdio MCP bridge exposing `agentiam_call`.
+- Verified a real Codex CLI 0.180.0 MCP session through the bridge: allowed call returned a scrubbed credential, denied scope returned `scope_violation` with no upstream request.
+- Added a Codex-focused 27-second filter demo and screenshots to the documentation site.
+- Expanded the published source archive to include the `integrations/` examples.
 ## 2.2.0 (2026-12-31)
 
 - Added the browser console at `/ui`: live trust-domain, scope, key, listener and audit status; a signed audit trail; and forms for mint, delegate, boundary test, revocation and agent connection.

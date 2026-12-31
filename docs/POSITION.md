@@ -36,7 +36,7 @@ What this does not solve is stated plainly in the [security documentation](SECUR
 
 ## Evidence, not adjectives
 
-Release 2.2.0 ships with:
+Release 2.3.0 ships with:
 
 - 10,317 pytest tests, including a 10,000-case deterministic verification matrix;
 - 100,000 deterministic stress checks with zero failures;

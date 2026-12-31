@@ -23,7 +23,7 @@ import urllib.request
 from pathlib import Path
 
 SERVER_INFO = {"name": "agentiam-bridge", "version": "0.1.0"}
-SUPPORTED_VERSIONS = {"2024-11-05", "2025-03-26", "2025-06-18"}
+SUPPORTED_VERSIONS = {"2024-11-05", "2025-03-26", "2025-06-18", "2026-07-28"}
 TOOL = {
     "name": "agentiam_call",
     "description": (
@@ -100,7 +100,7 @@ def handle(message: dict[str, object]) -> dict[str, object] | None:
         return None
     if method == "initialize":
         requested = str(params.get("protocolVersion", ""))
-        version = requested if requested in SUPPORTED_VERSIONS else "2025-06-18"
+        version = requested if requested in SUPPORTED_VERSIONS else "2026-07-28"
         return result(
             {
                 "protocolVersion": version,

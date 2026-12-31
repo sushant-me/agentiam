@@ -14,7 +14,7 @@ Compare it with static keys, SPIFFE/SPIRE, macaroons/Biscuit, and LLM guardrails
 
 `agentiam` interposes a fail-closed control plane and a network-boundary proxy between AI agents and upstream APIs. In the broker path, the agent never receives the upstream secret: the proxy verifies the full lineage, enforces the exact scope-to-origin rule, fetches the secret from its vault after verification, injects it into one outbound request, and scrubs secret reflections from the response.
 
-This repository is the v2.2 reference implementation of the *Agentic Identity & Zero-Standing-Privilege Broker* engineering blueprint. It includes the implementation, a 10,317-test suite (317 behavioral/integration/property tests plus a 10,000-case deterministic matrix), a 100,000-check deterministic stress campaign, a 25-attack / 15-benign benchmark with latency and determinism gates, a terminal demo, a hardened container image, CI, and complete engineering documentation. A separate IEEE-format manuscript and a reader walkthrough accompany the artifact.
+This repository is the v2.3 reference implementation of the *Agentic Identity & Zero-Standing-Privilege Broker* engineering blueprint. It includes the implementation, a 10,317-test suite (317 behavioral/integration/property tests plus a 10,000-case deterministic matrix), a 100,000-check deterministic stress campaign, a 25-attack / 15-benign benchmark with latency and determinism gates, a terminal demo, a hardened container image, CI, and complete engineering documentation. A separate IEEE-format manuscript and a reader walkthrough accompany the artifact.
 
 ---
 
@@ -306,7 +306,7 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 - [Fixed-scope pilot](docs/PILOT.md): a two-week implementation and evidence package for one workflow
 - [MCP call-authorization proposal](docs/MCP_PROPOSAL.md): draft profile for workload identity, lineage revocation, and decision receipts
 - [Browser console](docs/DASHBOARD.md): login, dashboard, mint, delegate, boundary test, revocation, audit
-- [Evaluation and reproduction](docs/BENCHMARK.md): exact release 2.2.0 results, matrix coverage, and what the tests do not prove
+- [Evaluation and reproduction](docs/BENCHMARK.md): exact release 2.3.0 results, matrix coverage, and what the tests do not prove
 - [Agent integrations](integrations/README.md): shell wrapper, OpenCode, Codex, DeepSeek Harness and Ollama tool-call patterns
 - [Architecture](docs/ARCHITECTURE.md): protocol, schemas, verification order, quotas, audit design
 - [Threat model and security](docs/SECURITY.md): adversary capabilities, guarantees, denial codes, incident response

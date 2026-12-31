@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    image: agentiam:2.2.0
+    image: agentiam:2.3.0
     restart: unless-stopped
     read_only: true
     tmpfs:
