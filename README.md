@@ -293,6 +293,7 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 - [Fixed-scope pilot](docs/PILOT.md): a two-week implementation and evidence package for one workflow
 - [MCP call-authorization proposal](docs/MCP_PROPOSAL.md): draft profile for workload identity, lineage revocation, and decision receipts
 - [Browser console](docs/DASHBOARD.md): login, dashboard, mint, delegate, boundary test, revocation, audit
+- [Evaluation and reproduction](docs/BENCHMARK.md): exact release 2.2.0 results, matrix coverage, and what the tests do not prove
 - [Architecture](docs/ARCHITECTURE.md): protocol, schemas, verification order, quotas, audit design
 - [Threat model and security](docs/SECURITY.md): adversary capabilities, guarantees, denial codes, incident response
 - [Deployment](docs/DEPLOYMENT.md): production checklist, key rotation, backups, monitoring

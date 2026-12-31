@@ -37,6 +37,7 @@ nav:
   - Pilot: PILOT.md
   - MCP proposal: MCP_PROPOSAL.md
   - Browser console: DASHBOARD.md
+  - Evaluation: BENCHMARK.md
   - Architecture: ARCHITECTURE.md
   - Security: SECURITY.md
   - Deployment: DEPLOYMENT.md
