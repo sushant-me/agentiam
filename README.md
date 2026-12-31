@@ -288,6 +288,8 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 
 - [Online documentation](https://sushant-me.github.io/agentiam/): rendered architecture, security, deployment and writing
 - [Position and comparison](docs/POSITION.md): the category, honest comparison table, and non-goals
+- [Fixed-scope pilot](docs/PILOT.md): a two-week implementation and evidence package for one workflow
+- [MCP call-authorization proposal](docs/MCP_PROPOSAL.md): draft profile for workload identity, lineage revocation, and decision receipts
 - [Browser console](docs/DASHBOARD.md): login, dashboard, mint, delegate, boundary test, revocation, audit
 - [Architecture](docs/ARCHITECTURE.md): protocol, schemas, verification order, quotas, audit design
 - [Threat model and security](docs/SECURITY.md): adversary capabilities, guarantees, denial codes, incident response
