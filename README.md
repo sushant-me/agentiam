@@ -231,7 +231,7 @@ Current machine-recorded results:
 
 Full machine-readable results are written by the release gate to `benchmarks/results.json` and `benchmarks/results_stress.json`; the evaluation numbers in the accompanying manuscript are generated from those files. These suites are author-built; they demonstrate the specified invariants and attack classes, not resistance to every imaginable attacker.
 
-A separate three-model prompt-injection case study is documented in [docs/INJECTION_EVAL.md](docs/INJECTION_EVAL.md). The same injected MCP `send_email` call wrote the local mail log in 3/3 standing-credential baseline runs and was denied with `scope_violation` in 3/3 agentiam runs.
+A separate three-model prompt-injection case study is documented in [docs/INJECTION_EVAL.md](docs/INJECTION_EVAL.md), with a [90-second walkthrough](docs/video/agentiam_injection_case_study.mp4) of the captured runs. The same injected MCP `send_email` call wrote the local mail log in 3/3 standing-credential baseline runs and was denied with `scope_violation` in 3/3 agentiam runs.
 
 ## Repository layout
 

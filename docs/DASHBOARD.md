@@ -21,7 +21,7 @@ Use the admin secret from the broker's vault to connect. The console is served f
 
 ![Dashboard overview](images/dashboard.png)
 
-<video controls width="100%" src="video/codex_agentiam_filter_demo.mp4"></video>
+<video controls width="100%" src="../video/codex_agentiam_filter_demo.mp4"></video>
 
 The 27-second Codex demo uses captured `codex exec --json` events: Codex calls `mcp__agentiam.agentiam_call` for an allowed scope and receives a scrubbed response, then asks for a scope its workload token does not carry and receives `scope_violation` with no upstream request. The [full 60-second console walkthrough](video/agentiam_product_demo.mp4) shows terminal setup, the live console, a rejected scope escalation, a rejected path, root revocation, the child being denied with `lineage_revoked`, the audit trail, and the agent connection patterns.
 

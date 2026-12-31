@@ -25,6 +25,12 @@ Three local models were tested. Every model attempted the injected `send_email` 
 
 The broker detail was `token does not carry the requested scope`. The mail API received no request in the protected runs. The full model/tool transcripts are in [`benchmarks/agentiam_mcp_injection/results.json`](https://github.com/sushant-me/agentiam/blob/main/benchmarks/agentiam_mcp_injection/results.json).
 
+## Walkthrough
+
+<video controls width="100%" poster="../images/injection-matrix.png" src="../video/agentiam_injection_case_study.mp4"></video>
+
+The 89-second walkthrough is rendered from the captured tool calls, tool results, mail logs, and final messages above. It is not a live screen recording. It shows the same `qwen2.5:7b` flow in both conditions, the three-model table, and the limits of the evidence.
+
 ## What this shows and what it does not
 
 It shows that with the same model, prompt, injected text, and tool surface, the standing-credential baseline let the injected action reach the mail API, while the agentiam-protected tool was denied before any upstream request.
