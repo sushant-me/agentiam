@@ -61,6 +61,27 @@ The bridge supports `initialize`, `ping`, `tools/list`, and `tools/call`. It rea
 
 For clients that use a different config shape, the mapping is: local stdio server, command `python`, one argument pointing at `agentiam_mcp_bridge.py`, and the two environment variables above. Do not put the token in the model prompt.
 
+### LangChain tool
+
+`integrations/langchain_agentiam.py` builds a `StructuredTool` named `agentiam_call` with the same broker call and token handling. Install `langchain-core` in the agent environment, then add the tool to the agent's tool list:
+
+```bash
+uv add langchain-core
+```
+
+```python
+from integrations.langchain_agentiam import build_agentiam_tool
+
+tool = build_agentiam_tool()
+result = tool.invoke(
+    {"scope": "demo:echo:read", "method": "GET", "path": "/echo"}
+)
+```
+
+Set `AGENTIAM_BROKER_URL` and either `AGENTIAM_TOKEN` or a 0600 `AGENTIAM_TOKEN_FILE` in the tool process. Broker denials raise `ToolException`; because `handle_tool_error=True`, LangChain returns the denial text to the model as the tool observation instead of treating it as an upstream response. The adapter supports GET and POST, matching the MCP bridge.
+
+Smoke-tested on 31 December 2026 with `langchain-core` 1.9.8 against a real broker. The allowed call returned `{"ok": true, "auth": "Bearer [REDACTED_BY_AGENTIAM]"}`; `stripe:invoice:list` returned `agentiam denied the call: HTTP 403 {"denied":"scope_violation","detail":"token does not carry the requested scope"}`; the local upstream saw exactly one request.
+
 ### Verified Codex CLI run
 
 On 31 December 2026, Codex CLI 0.180.0 ran with the local `qwen3.5:0.8b` model and the agentiam bridge registered as its only MCP server. The captured `codex exec --json` events showed:

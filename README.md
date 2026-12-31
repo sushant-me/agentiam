@@ -135,7 +135,7 @@ export AGENTIAM_TOKEN="<short-lived token from Mint>"
 scripts/agentiam_call.sh --scope demo:echo:read --path /echo
 ```
 
-The wrapper reads the token only from `AGENTIAM_TOKEN` or a 0600 `AGENTIAM_TOKEN_FILE` and sends it as `X-AgentIAM-Token`. The [agent integration guide](integrations/README.md) has the OpenCode, Codex, DeepSeek Harness, and Ollama tool-call patterns, including a standard-library Ollama tool handler.
+The wrapper reads the token only from `AGENTIAM_TOKEN` or a 0600 `AGENTIAM_TOKEN_FILE` and sends it as `X-AgentIAM-Token`. The [agent integration guide](integrations/README.md) has the OpenCode, Codex, DeepSeek Harness, Ollama, and LangChain tool-call patterns, including a standard-library Ollama tool handler.
 
 Mint a root token as the human sponsor:
 
