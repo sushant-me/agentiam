@@ -302,6 +302,10 @@ These are intentional, security-driven interpretations of the blueprint; see [do
 - [Blueprint compliance](docs/COMPLIANCE.md): requirement-by-requirement matrix
 - The IEEE-format manuscript and the start-to-finish reader walkthrough are delivered separately with the submission.
 
+## Feedback and pilots
+
+If the design helps your team, a star helps other engineers find it. More useful: open an issue with your threat model, critique the MCP profile, or request the [two-week fixed-scope pilot](docs/PILOT.md). The goal is real deployment feedback, not vanity metrics.
+
 ## Citation
 
 See [CITATION.cff](CITATION.cff). A BibTeX entry for the manuscript is included with the separately delivered paper files.
