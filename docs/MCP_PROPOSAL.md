@@ -2,6 +2,8 @@
 
 Status: **draft for discussion**, not an accepted MCP specification change.
 
+Note: the envelope key follows the MCP `_meta` prefix rules. Earlier discussion comments referred to `params._meta.agent_auth`; this draft now uses the prefixed extension identifier as the key and adds a `profile` field that names the verification profile.
+
 Related discussions:
 
 - [#2404 Agent Identity and Delegation for MCP Tool Calls](https://github.com/modelcontextprotocol/modelcontextprotocol/discussions/2404)
@@ -22,7 +24,7 @@ Three properties are missing from an ad hoc API-key or OAuth-header approach:
 
 ## Proposed optional envelope
 
-Add an optional, transport-agnostic `params._meta.agent_auth` object. Servers and gateways may ignore it, accept it, or require it. A server that requires it must reject a call when the envelope is missing, malformed, expired, or revoked.
+Add an optional, transport-agnostic `params._meta["io.modelcontextprotocol/agent-call-authorization"]` object. Servers and gateways may ignore it, accept it, or require it. A server that requires it must reject a call when the envelope is missing, malformed, expired, or revoked.
 
 ```json
 {
@@ -33,8 +35,9 @@ Add an optional, transport-agnostic `params._meta.agent_auth` object. Servers an
     "name": "search_notes",
     "arguments": {"query": "Q4 sales"},
     "_meta": {
-      "agent_auth": {
+      "io.modelcontextprotocol/agent-call-authorization": {
         "version": 1,
+        "profile": "https://example.org/agent-auth/ed25519-v1",
         "token": "<opaque, implementation-defined workload token>",
         "receipt_required": true
       }
@@ -42,6 +45,8 @@ Add an optional, transport-agnostic `params._meta.agent_auth` object. Servers an
   }
 }
 ```
+
+The `profile` value names the verification profile that defines the token and receipt formats. The token itself stays opaque to MCP, and a server that does not support the named profile must reject the call rather than guess.
 
 The token format is deliberately out of scope. A profile defines how a verifier checks it. For a candidate profile:
 
@@ -85,7 +90,7 @@ This proposal is distilled from an agentiam implementation, a related MCP verifi
 - [agentiam](https://github.com/sushant-me/agentiam): deterministic Ed25519 workload tokens, seven delegation invariants, SQLite WAL full-lineage revocation, a boundary proxy with just-in-time secret injection and response scrubbing, and a signed hash-chained audit log. The [architecture](ARCHITECTURE.md) and [security model](SECURITY.md) document the exact rules. It is not on PyPI yet; install from the [v2.3.0 release](https://github.com/sushant-me/agentiam/releases/tag/v2.3.0).
 - [verifymcp](https://github.com/sushant-me/verifymcp): an MCP tool-call boundary that checks strict JSON, taint, rules, and signed receipts.
 
-In a local, synthetic lab (no third-party production MCP server was contacted), a poisoned tool description was denied in OpenCode and DeepSeek Harness, and the MCP receipt chain verified offline. The full lab report is being prepared; the synthetic target and harness will be published with it.
+In a local, synthetic lab (no third-party production MCP server was contacted), a poisoned tool description was denied in OpenCode and DeepSeek Harness, and the MCP receipt chain verified offline. A three-model prompt-injection case study is published with the harness and captured transcripts: the same injected `send_email` call wrote the local mail log in 3/3 standing-credential baseline runs and was denied with `scope_violation` in 3/3 agentiam-protected runs. The models still attempted the call in every protected run; the boundary limited the action, not the model. See [`benchmarks/agentiam_mcp_injection`](https://github.com/sushant-me/agentiam/tree/main/benchmarks/agentiam_mcp_injection) and the [case study](https://sushant-me.github.io/agentiam/INJECTION_EVAL/).
 
 The evaluation is local and author-built. The agentiam gate runs 10,317 tests, 100,000 stress checks, 25 adversarial cases, and 15 benign workflows; current numbers and limitations are in [POSITION.md](POSITION.md) and [SECURITY.md](SECURITY.md). No third-party production MCP server was contacted.
 
