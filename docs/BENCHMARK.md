@@ -50,6 +50,10 @@ Latency varies with host load; the p95 gate is below 2.0 ms on the test host, no
 - The 25-attack corpus includes scope escalation, TTL/depth/owner/lock/constraint violations, token forgery, revoked lineage, path traversal, redirect, header injection, quota exhaustion, malformed JSON and secret reflection.
 - The 15 benign workflows cover normal mint, delegate, proxy, quota, rotation, restart, audit verification and the documented container flow.
 
+## Prompt-injection case study
+
+Separate from the release gate, [INJECTION_EVAL.md](INJECTION_EVAL.md) records a three-model MCP case study using the poisoned tool result from the verifymcp agent evaluation. The same injected `send_email` call reached the local mail API in 3/3 standing-credential baseline runs and was denied with `scope_violation` in 3/3 agentiam-protected runs. The model still attempted the call in every protected run; agentiam bounded the action, not the model's susceptibility. The harness and captured transcripts are in [`benchmarks/agentiam_mcp_injection`](https://github.com/sushant-me/agentiam/tree/main/benchmarks/agentiam_mcp_injection).
+
 ## What it does not prove
 
 This is an author-built corpus, not an external audit, a bug bounty result, or a proof of universal security. The benchmark exercises the implemented invariants and the declared attack classes. It cannot show that a novel attack against a future upstream or deployment is impossible. The threat model and explicit limitations are in [SECURITY.md](SECURITY.md); the design position and comparison with other approaches are in [POSITION.md](POSITION.md).

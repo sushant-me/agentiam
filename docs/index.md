@@ -14,6 +14,7 @@ The goal is not to make an agent immune to prompt injection. It is to make sure 
 4. [Threat model and security](SECURITY.md): what is enforced, stable denial codes, and the honest limits.
 5. [Deployment](DEPLOYMENT.md): hardening, key rotation, containers, backups, and incident response.
 6. [Roadmap](ROADMAP.md): compatibility promises and planned HSM/KMS, mTLS, and evaluation work.
+7. [Prompt-injection case study](INJECTION_EVAL.md): the same injected MCP tool call, standing credential vs agentiam.
 
 ## Quick verify
 
