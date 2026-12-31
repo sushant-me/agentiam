@@ -25,6 +25,8 @@ Use the admin secret from the broker's vault to connect. The console is served f
 
 The 60-second demo shows terminal setup, the live console, a rejected scope escalation, a scrubbed boundary response, a rejected path, root revocation, the child being denied with `lineage_revoked`, the audit trail, and the agent connection patterns.
 
+Runnable adapters are in [integrations](https://github.com/sushant-me/agentiam/tree/main/integrations): a shell wrapper, an Ollama tool loop, and a stdio MCP bridge exposing `agentiam_call` to MCP clients such as OpenCode, Codex and DeepSeek Harness.
+
 ## What it does not expose
 
 The status and audit endpoints are admin-only. The scope view does not include the vault secret reference or secret value. The token wire is held in page memory so the console can make the next request; it is not written into the DOM. The audit endpoint returns metadata only, and every event is already the signed record written by the broker.

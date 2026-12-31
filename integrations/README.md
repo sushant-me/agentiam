@@ -38,6 +38,29 @@ python integrations/ollama_agentiam.py \
 
 The example needs a running Ollama server and a broker scope that maps to a reachable upstream. It is intentionally small so the tool-handler boundary is easy to audit.
 
+### MCP stdio bridge for OpenCode, Codex, DeepSeek Harness
+
+`integrations/agentiam_mcp_bridge.py` is a small JSON-RPC stdio server exposing one MCP tool, `agentiam_call`. Add it as a local server in any MCP client. The exact config field names differ by client; the required values are the same:
+
+```json
+{
+  "mcpServers": {
+    "agentiam": {
+      "command": "python",
+      "args": ["/path/to/agentiam/integrations/agentiam_mcp_bridge.py"],
+      "env": {
+        "AGENTIAM_BROKER_URL": "http://127.0.0.1:8443",
+        "AGENTIAM_TOKEN_FILE": "/run/user/1000/agentiam-workload-token"
+      }
+    }
+  }
+}
+```
+
+The bridge supports `initialize`, `ping`, `tools/list`, and `tools/call`. It reads the workload token from `AGENTIAM_TOKEN` or a 0600 `AGENTIAM_TOKEN_FILE`; it never reads the admin secret or a vault secret. A broker denial is returned to the model with `isError: true` and the stable denial code in the text. The bridge is a transport adapter, not a policy engine: the broker still checks the signature, lineage, revocation, scope, path, quota and injection rules.
+
+For clients that use a different config shape, the mapping is: local stdio server, command `python`, one argument pointing at `agentiam_mcp_bridge.py`, and the two environment variables above. Do not put the token in the model prompt.
+
 ## What this does not do
 
 The wrapper does not mint tokens or store a vault secret. Mint and revoke remain sponsor operations with admin or OS-level authority. The examples do not make a compromised agent safe; they keep the real upstream credential out of the agent process and put a deterministic policy decision between the agent and the API.
