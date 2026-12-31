@@ -101,7 +101,9 @@ Open **http://127.0.0.1:8443/ui** and enter the admin secret to use the browser 
 
 ![agentiam browser console](docs/images/dashboard.png)
 
-**[Watch the 60-second product demo](docs/video/agentiam_product_demo.mp4)**: install and preflight, live dashboard, mint, delegate, blocked escalation, scrubbed boundary call, blocked path, lineage revocation, audit verification, and the OpenCode / Codex / DeepSeek Harness / Ollama integration pattern.
+**[Watch the Codex filter demo](docs/video/codex_agentiam_filter_demo.mp4)** (27 seconds): a real Codex CLI MCP session where one tool call is allowed and scrubbed and a second call is denied with `scope_violation` before any upstream request. The [full 60-second console walkthrough](docs/video/agentiam_product_demo.mp4) covers mint, delegation, revocation and audit in the browser UI.
+
+![Codex MCP call denied by agentiam](docs/images/codex-denied.png)
 
 **For security teams:** the [two-week fixed-scope pilot](docs/PILOT.md) takes one agent workflow from a standing API key to a verified authorization boundary. For protocol feedback, the [MCP call-authorization proposal](docs/MCP_PROPOSAL.md) is open for discussion.
 

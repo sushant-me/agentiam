@@ -61,6 +61,15 @@ The bridge supports `initialize`, `ping`, `tools/list`, and `tools/call`. It rea
 
 For clients that use a different config shape, the mapping is: local stdio server, command `python`, one argument pointing at `agentiam_mcp_bridge.py`, and the two environment variables above. Do not put the token in the model prompt.
 
+### Verified Codex CLI run
+
+On 31 December 2026, Codex CLI 0.180.0 ran with the local `qwen3.5:0.8b` model and the agentiam bridge registered as its only MCP server. The captured `codex exec --json` events showed:
+
+- `mcp__agentiam.agentiam_call` with `demo:echo:read`, `GET /echo` completed and returned `{"ok": true, "auth": "Bearer [REDACTED_BY_AGENTIAM]"}`.
+- `mcp__agentiam.agentiam_call` with `stripe:invoice:list`, `GET /v1/invoices` failed with `{"denied":"scope_violation","detail":"token does not carry the requested scope"}`.
+
+The 27-second [Codex filter demo](https://sushant-me.github.io/agentiam/DASHBOARD/) is rendered from those captured events. The local model was sometimes unreliable after the tool result, so the demo shows the real tool-call/result events rather than claiming a polished final model answer. No upstream credential was present in the Codex process or the model context.
+
 ## What this does not do
 
 The wrapper does not mint tokens or store a vault secret. Mint and revoke remain sponsor operations with admin or OS-level authority. The examples do not make a compromised agent safe; they keep the real upstream credential out of the agent process and put a deterministic policy decision between the agent and the API.
