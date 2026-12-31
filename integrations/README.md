@@ -91,6 +91,10 @@ On 31 December 2026, Codex CLI 0.180.0 ran with the local `qwen3.5:0.8b` model a
 
 The 27-second [Codex filter demo](https://sushant-me.github.io/agentiam/DASHBOARD/) is rendered from those captured events. The local model was sometimes unreliable after the tool result, so the demo shows the real tool-call/result events rather than claiming a polished final model answer. No upstream credential was present in the Codex process or the model context.
 
+### MCP agent-call-authorization prototype
+
+`integrations/mcp_agent_auth/` is a standalone stdio MCP server and client that implements the `_meta["io.modelcontextprotocol/agent-call-authorization"]` envelope, local token verification, scope and tool-lock checks, and signed decision receipts. Its 12-case captured run and reproduction command are in the [prototype README](mcp_agent_auth/README.md). It is a prototype and is separate from the core `agentiam_call` MCP bridge.
+
 ## What this does not do
 
 The wrapper does not mint tokens or store a vault secret. Mint and revoke remain sponsor operations with admin or OS-level authority. The examples do not make a compromised agent safe; they keep the real upstream credential out of the agent process and put a deterministic policy decision between the agent and the API.

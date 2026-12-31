@@ -36,6 +36,7 @@ nav:
   - Position: POSITION.md
   - Pilot: PILOT.md
   - MCP proposal: MCP_PROPOSAL.md
+  - MCP envelope prototype: MCP_ENVELOPE_PROTOTYPE.md
   - Browser console: DASHBOARD.md
   - Evaluation: BENCHMARK.md
   - Prompt-injection case study: INJECTION_EVAL.md
